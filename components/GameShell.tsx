@@ -1,0 +1,38 @@
+"use client";
+
+import { useEffect } from "react";
+import dynamic from "next/dynamic";
+import { LoadingScreen } from "@/components/hud/LoadingScreen";
+import { LOAD_STEPS, useLoading } from "@/lib/loading";
+import { detectLowEnd, detectTouch, prefersReducedMotion } from "@/lib/device";
+import { useGame } from "@/store/game";
+
+const GameCanvas = dynamic(() => import("@/components/game/GameCanvas"), { ssr: false });
+
+export function GameShell() {
+  const phase = useGame((s) => s.phase);
+  const allLoaded = useLoading((s) => LOAD_STEPS.every((step) => s.done[step.id]));
+
+  useEffect(() => {
+    void useGame.persist.rehydrate();
+    const g = useGame.getState();
+    g.setTouch(detectTouch());
+    if (detectLowEnd()) g.setQuality("low");
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    g.setReducedMotion(prefersReducedMotion());
+    const onChange = () => useGame.getState().setReducedMotion(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (allLoaded && useGame.getState().phase === "loading") useGame.getState().setPhase("boot");
+  }, [allLoaded]);
+
+  return (
+    <div className="fixed inset-0 overflow-hidden bg-ink">
+      <GameCanvas />
+      {phase === "loading" && <LoadingScreen />}
+    </div>
+  );
+}

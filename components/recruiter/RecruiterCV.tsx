@@ -73,7 +73,7 @@ export function RecruiterCV() {
       <header className="sticky top-0 z-40 border-b border-line bg-ink/90 backdrop-blur">
         <nav aria-label="Primary" className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
           <p className="font-mono text-xs uppercase tracking-[0.24em] text-dust">
-            <span className="text-signal">Last Signal</span> // Recruiter mode
+            <span className="text-signal">Last Signal</span> {"//"} Recruiter mode
           </p>
           <Link
             href="/"

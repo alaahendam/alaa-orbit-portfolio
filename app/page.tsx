@@ -1,9 +1,15 @@
+import { GameShell } from "@/components/GameShell";
+
 export default function Home() {
   return (
-    <main className="grid min-h-dvh place-items-center bg-ink scanlines">
-      <p className="font-display text-2xl tracking-[0.3em] text-signal chroma">
-        SIGNAL DETECTED<span className="caret" />
-      </p>
+    <main>
+      <GameShell />
+      <noscript>
+        <p style={{ padding: 24 }}>
+          This portfolio is a WebGL game. Without JavaScript, read the full CV in{" "}
+          <a href="/recruiter">Recruiter Mode</a>.
+        </p>
+      </noscript>
     </main>
   );
 }
