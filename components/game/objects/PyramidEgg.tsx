@@ -8,6 +8,7 @@ import { EASTER_EGG } from "@/lib/world";
 import { FONT_DISPLAY, palette } from "@/lib/palette";
 import { runtime } from "@/lib/runtime";
 import { useGame } from "@/store/game";
+import { useDispose } from "@/hooks/useDispose";
 
 const POS = new Vector3(...EASTER_EGG.position);
 
@@ -18,6 +19,7 @@ export function PyramidEgg() {
   const nearRef = useRef(false);
   const geo = useMemo(() => new ConeGeometry(4, 5.5, 4, 1), []);
   const edges = useMemo(() => new EdgesGeometry(geo), [geo]);
+  useDispose(geo, edges);
 
   useFrame((_, dt) => {
     const d = runtime.ship.position.distanceTo(POS);

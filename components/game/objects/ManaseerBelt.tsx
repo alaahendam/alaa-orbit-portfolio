@@ -16,6 +16,7 @@ import { WORLD } from "@/lib/world";
 import { createNoise3 } from "@/lib/rng";
 import { palette } from "@/lib/palette";
 import { useBeamUniforms, useShaderTime } from "@/hooks/useShaderTime";
+import { useDispose } from "@/hooks/useDispose";
 
 /** Lumpy asteroid from a displaced icosphere (CPU noise, computed once). */
 export function makeAsteroid(radius: number, seed: number, detail = 3, roughness = 0.32): BufferGeometry {
@@ -60,6 +61,7 @@ export function ManaseerBelt() {
   const rocks = useRef<(Group | null)[]>([]);
   const links = useRef<(Mesh | null)[]>([]);
   const geos = useMemo(() => ROCKS.map((r) => makeAsteroid(r.r, r.seed)), []);
+  useDispose(geos);
   const amber = useBeamUniforms(palette.signal, 0.85, 5, 9);
   const cyan = useBeamUniforms(palette.holo, 0.7, -4, 7);
   useShaderTime(amber, cyan);

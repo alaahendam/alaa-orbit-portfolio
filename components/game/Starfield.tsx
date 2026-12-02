@@ -7,6 +7,7 @@ import { starsFragment, starsVertex } from "@/shaders/skybox";
 import { createRng } from "@/lib/rng";
 import { palette } from "@/lib/palette";
 import { useGame } from "@/store/game";
+import { useDispose } from "@/hooks/useDispose";
 
 /** Far stars, parented to the camera so they behave like they're at infinity. */
 export function Starfield() {
@@ -52,6 +53,7 @@ export function Starfield() {
     return g;
   }, [count]);
 
+  useDispose(geometry);
   const uniforms = useMemo(() => ({ uTime: { value: 0 }, uPixelRatio: { value: 1 } }), []);
 
   useFrame(({ camera, clock }) => {

@@ -23,6 +23,7 @@ import { FONT_BODY, FONT_DISPLAY, palette } from "@/lib/palette";
 import { runtime } from "@/lib/runtime";
 import { useShaderTime } from "@/hooks/useShaderTime";
 import { useGame } from "@/store/game";
+import { useDispose } from "@/hooks/useDispose";
 
 const CENTER = new Vector3(...WORLD.skills.position);
 const REVEAL_FAR = 100;
@@ -143,6 +144,7 @@ export function SkillNebula() {
     return g;
   }, [lines]);
 
+  useDispose(cloudGeo, lineGeo);
   const placed = useRef(false);
   useFrame(({ clock }) => {
     const sm = starMesh.current;

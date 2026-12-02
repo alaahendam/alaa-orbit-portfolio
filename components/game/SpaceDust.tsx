@@ -6,6 +6,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Vector3, type
 import { createRng } from "@/lib/rng";
 import { runtime } from "@/lib/runtime";
 import { useGame } from "@/store/game";
+import { useDispose } from "@/hooks/useDispose";
 
 const vertex = /* glsl */ `
 uniform vec3 uOrigin;
@@ -50,6 +51,7 @@ export function SpaceDust() {
     return g;
   }, [count]);
 
+  useDispose(geometry);
   const uniforms = useMemo(
     () => ({
       uOrigin: { value: new Vector3() },

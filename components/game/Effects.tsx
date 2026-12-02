@@ -9,6 +9,7 @@ import { LensingEffect } from "@/shaders/lensing";
 import { GATE_HORIZON, WORLD } from "@/lib/world";
 import { runtime } from "@/lib/runtime";
 import { isGateOpen, useGame } from "@/store/game";
+import { useDispose } from "@/hooks/useDispose";
 
 const gatePos = new Vector3(...WORLD.gate.position);
 const tmp = new Vector3();
@@ -20,6 +21,7 @@ export function Effects() {
   const low = useGame((s) => s.quality === "low");
   const reduced = useGame((s) => s.reducedMotion);
   const lensing = useMemo(() => new LensingEffect(), []);
+  useDispose(lensing);
   const ca = useRef<ChromaticAberrationEffect>(null);
 
   useFrame(({ camera, size, clock }) => {

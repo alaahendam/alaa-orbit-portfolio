@@ -10,6 +10,7 @@ import { WORLD } from "@/lib/world";
 import { createRng } from "@/lib/rng";
 import { palette } from "@/lib/palette";
 import { useBeamUniforms, useShaderTime, type Uniforms } from "@/hooks/useShaderTime";
+import { useDispose } from "@/hooks/useDispose";
 
 const UP = new Vector3(0, 1, 0);
 const PORTALS = 4;
@@ -35,6 +36,7 @@ export function AdfinisArchive() {
     g.scale(0.55, 1.9, 0.55);
     return g;
   }, []);
+  useDispose(shard);
 
   const shards = useMemo(() => {
     const rng = createRng(1125);
