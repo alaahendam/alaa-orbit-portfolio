@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import { LoadingScreen } from "@/components/hud/LoadingScreen";
+import { Hud } from "@/components/hud/Hud";
 import { LOAD_STEPS, useLoading } from "@/lib/loading";
 import { detectLowEnd, detectTouch, prefersReducedMotion } from "@/lib/device";
 import { useGame } from "@/store/game";
@@ -40,6 +41,7 @@ export function GameShell() {
   return (
     <div className="fixed inset-0 overflow-hidden bg-ink">
       <GameCanvas />
+      {phase !== "loading" && <Hud />}
       {phase === "loading" && <LoadingScreen />}
     </div>
   );
