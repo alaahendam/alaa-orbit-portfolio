@@ -12,6 +12,7 @@ import { ShipLog } from "@/components/hud/ShipLog";
 import { Toasts } from "@/components/hud/Toasts";
 import { HelpOverlay } from "@/components/hud/HelpOverlay";
 import { Ending } from "@/components/hud/Ending";
+import { BootSequence } from "@/components/hud/BootSequence";
 import { useHudKeys } from "@/hooks/useHudKeys";
 import { useRafLoop } from "@/hooks/useRafLoop";
 import { runtime } from "@/lib/runtime";
@@ -64,6 +65,7 @@ export function Hud() {
       <ShipLog />
       <HelpOverlay />
       <Ending />
+      <BootSequence />
     </div>
   );
 }

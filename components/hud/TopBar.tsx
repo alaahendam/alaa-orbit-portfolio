@@ -16,7 +16,7 @@ export function TopBar() {
   const logOpen = useGame((s) => s.logOpen);
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-start justify-between gap-3 p-3 sm:p-4">
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-[60] flex items-start justify-between gap-3 p-3 sm:p-4">
       <div className="hidden sm:block">
         <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-dust">
           <span className="text-signal">Last Signal</span> · The Hendam System

@@ -32,7 +32,7 @@ export function GameShell() {
   }, []);
 
   useEffect(() => {
-    if (allLoaded && phase === "loading") useGame.getState().setPhase("reveal");
+    if (allLoaded && phase === "loading") useGame.getState().setPhase("boot");
   }, [allLoaded, phase]);
 
   const touch = useGame((s) => s.touch);
