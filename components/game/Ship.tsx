@@ -43,7 +43,10 @@ function wrapAngle(a: number): number {
 }
 
 /** Autopilot: returns yaw/pitch/thrust inputs that fly toward a stand-off point. */
-function autopilot(target: TargetId, out: { yaw: number; pitch: number; thrust: number; arrived: boolean }) {
+function autopilot(
+  target: TargetId,
+  out: { yaw: number; pitch: number; thrust: number; brake: boolean; arrived: boolean },
+) {
   const body = WORLD[target];
   bodyPos.set(...body.position);
   const standoff = target === "gate" ? GATE_HORIZON * 3 : body.scanRange * 0.6;
@@ -57,10 +60,12 @@ function autopilot(target: TargetId, out: { yaw: number; pitch: number; thrust: 
   out.pitch = MathUtils.clamp((targetPitch - runtime.ship.pitch) * 2.2, -1, 1);
   const facing = Math.max(0, 1 - Math.abs(wrapAngle(targetYaw - runtime.ship.yaw)) / 1.2);
   out.thrust = dist > 25 ? facing : dist > 4 ? facing * 0.4 : 0;
-  out.arrived = dist < 4 && runtime.ship.speed < 6;
+  // brake so we roughly stop at the stand-off point instead of coasting past
+  out.brake = runtime.ship.speed > Math.max(dist * 0.9, 3);
+  out.arrived = dist < 6 && runtime.ship.speed < 8;
 }
 
-const ap = { yaw: 0, pitch: 0, thrust: 0, arrived: false };
+const ap = { yaw: 0, pitch: 0, thrust: 0, brake: false, arrived: false };
 
 export function Ship() {
   const group = useRef<Group>(null);
@@ -101,8 +106,9 @@ export function Ship() {
           autopilot(game.travelTarget, ap);
           yawIn = ap.yaw;
           pitchIn = ap.pitch;
-          thrust = ap.thrust;
-          boost = ap.thrust > 0.9 && s.speed > 20;
+          thrust = ap.brake ? 0 : ap.thrust;
+          brake = ap.brake;
+          boost = !ap.brake && ap.thrust > 0.9 && s.speed > 20;
           if (ap.arrived) game.setTravelTarget(null);
         }
       }

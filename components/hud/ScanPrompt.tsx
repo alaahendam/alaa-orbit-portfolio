@@ -23,7 +23,7 @@ export function ScanPrompt() {
 
   if (!target || target === activePanel) return null;
   const fragment = fragments.find((f) => f.id === target);
-  const name = decoded ? fragment?.codename : "Unidentified signal";
+  const name = fragment?.codename;
 
   const press = (on: boolean) => {
     runtime.input.scan = on;
@@ -47,7 +47,7 @@ export function ScanPrompt() {
           />
         </svg>
         <div className="font-mono">
-          <p className="text-[11px] uppercase tracking-[0.24em] text-dust">{decoded ? "Fragment decoded" : "Signal in range"}</p>
+          <p className="text-[11px] uppercase tracking-[0.24em] text-dust">{decoded ? "Fragment decoded" : "Corrupted fragment in range"}</p>
           <p className="font-display text-lg uppercase tracking-[0.1em] text-bone">{name}</p>
           {!touch && (
             <p className="mt-0.5 text-xs uppercase tracking-[0.18em] text-holo">

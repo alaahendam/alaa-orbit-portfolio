@@ -13,6 +13,7 @@ import { Toasts } from "@/components/hud/Toasts";
 import { HelpOverlay } from "@/components/hud/HelpOverlay";
 import { Ending } from "@/components/hud/Ending";
 import { BootSequence } from "@/components/hud/BootSequence";
+import { MobileDock } from "@/components/hud/MobileDock";
 import { useHudKeys } from "@/hooks/useHudKeys";
 import { useRafLoop } from "@/hooks/useRafLoop";
 import { runtime } from "@/lib/runtime";
@@ -25,6 +26,7 @@ export function Hud() {
   const muted = useGame((s) => s.muted);
   const hydrated = useGame((s) => s.hydrated);
   const helpSeen = useGame((s) => s.helpSeen);
+  const touch = useGame((s) => s.touch);
   useHudKeys();
 
   useEffect(() => {
@@ -48,15 +50,21 @@ export function Hud() {
       {playing && (
         <>
           <TargetMarkers />
-          <div className="fixed bottom-3 left-3 hidden sm:block">
-            <SignalMeter />
-          </div>
-          <div className="fixed bottom-3 left-1/2 hidden -translate-x-1/2 md:block">
-            <Speedometer />
-          </div>
-          <div className="fixed bottom-3 right-3">
-            <Radar />
-          </div>
+          {touch ? (
+            <MobileDock />
+          ) : (
+            <>
+              <div className="fixed bottom-3 left-3 hidden sm:block">
+                <SignalMeter />
+              </div>
+              <div className="fixed bottom-3 left-1/2 hidden -translate-x-1/2 md:block">
+                <Speedometer />
+              </div>
+              <div className="fixed bottom-3 right-3">
+                <Radar />
+              </div>
+            </>
+          )}
           <ScanPrompt />
         </>
       )}
