@@ -46,7 +46,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   vec2 d = uv - uCenter;
   d.x *= uAspect;
   float r = length(d);
-  float ring = exp(-pow((r - uRadius * 1.25) / (uRadius * 0.08 + 0.0001), 2.0)) * uStrength * 1.6;
+  float ring = exp(-pow((r - uRadius * 1.25) / (uRadius * 0.08 + 0.0001), 2.0)) * uStrength * 0.5;
   col += vec3(1.0, 0.62, 0.3) * ring;
   // warp tint to signal amber then to white
   col = mix(col, col * vec3(1.25, 0.85, 0.6) + vec3(0.08, 0.03, 0.0), uWarp * 0.6);

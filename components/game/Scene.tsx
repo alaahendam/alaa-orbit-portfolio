@@ -6,6 +6,18 @@ import { SpaceDust } from "@/components/game/SpaceDust";
 import { Effects } from "@/components/game/Effects";
 import { Ship } from "@/components/game/Ship";
 import { CameraRig } from "@/components/game/CameraRig";
+import { CoreStar } from "@/components/game/objects/CoreStar";
+import { AirDefenseStation } from "@/components/game/objects/AirDefenseStation";
+import { GoPlaceLattice } from "@/components/game/objects/GoPlaceLattice";
+import { ManaseerBelt } from "@/components/game/objects/ManaseerBelt";
+import { PortProHarbor } from "@/components/game/objects/PortProHarbor";
+import { AssetRing } from "@/components/game/objects/AssetRing";
+import { AdfinisArchive } from "@/components/game/objects/AdfinisArchive";
+import { SkillNebula } from "@/components/game/objects/SkillNebula";
+import { DerelictSatellite } from "@/components/game/objects/DerelictSatellite";
+import { SignalGate } from "@/components/game/objects/SignalGate";
+import { PyramidEgg } from "@/components/game/objects/PyramidEgg";
+import { WorldTitle } from "@/components/game/objects/WorldTitle";
 import { palette } from "@/lib/palette";
 
 export function Scene() {
@@ -17,13 +29,21 @@ export function Scene() {
 
       {/* The core star is the key light of the whole system */}
       <pointLight position={[0, 0, 0]} color="#ffb27a" intensity={3.2} decay={0} />
-      <hemisphereLight args={[palette.holo, "#1a0d06", 0.12]} />
-      <ambientLight intensity={0.05} />
+      <hemisphereLight args={[palette.holo, "#1a0d06", 0.14]} />
+      <ambientLight intensity={0.06} />
 
-      <mesh>
-        <sphereGeometry args={[9, 48, 48]} />
-        <meshBasicMaterial color={[4, 1.6, 0.4]} toneMapped={false} />
-      </mesh>
+      <CoreStar />
+      <AirDefenseStation />
+      <GoPlaceLattice />
+      <ManaseerBelt />
+      <PortProHarbor />
+      <AssetRing />
+      <AdfinisArchive />
+      <SkillNebula />
+      <DerelictSatellite />
+      <SignalGate />
+      <PyramidEgg />
+      <WorldTitle />
 
       {/* order matters: ship physics runs before the camera follows it */}
       <Ship />

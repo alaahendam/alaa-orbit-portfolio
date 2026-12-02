@@ -31,8 +31,8 @@ export function GameShell() {
   }, []);
 
   useEffect(() => {
-    if (allLoaded && useGame.getState().phase === "loading") useGame.getState().setPhase("reveal");
-  }, [allLoaded]);
+    if (allLoaded && phase === "loading") useGame.getState().setPhase("reveal");
+  }, [allLoaded, phase]);
 
   const touch = useGame((s) => s.touch);
   useFlightInput(phase === "playing" && !touch);

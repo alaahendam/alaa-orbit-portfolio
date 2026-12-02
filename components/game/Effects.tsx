@@ -13,6 +13,7 @@ import { isGateOpen, useGame } from "@/store/game";
 const gatePos = new Vector3(...WORLD.gate.position);
 const tmp = new Vector3();
 const edge = new Vector3();
+const camRight = new Vector3();
 const caOffset = new Vector2(0, 0);
 
 export function Effects() {
@@ -26,7 +27,7 @@ export function Effects() {
     // project gate centre & a point on its lensing radius into screen space
     tmp.copy(gatePos).project(camera);
     const behind = tmp.z > 1;
-    const camRight = edge.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(GATE_HORIZON * 2.2);
+    camRight.setFromMatrixColumn(camera.matrixWorld, 0).normalize().multiplyScalar(GATE_HORIZON * 1.6);
     edge.copy(gatePos).add(camRight).project(camera);
     const aspect = size.width / size.height;
     const cx = tmp.x * 0.5 + 0.5;

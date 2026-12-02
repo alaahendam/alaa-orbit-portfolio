@@ -29,7 +29,7 @@ export const WORLD: Record<TargetId, WorldBody> = {
   portpro: { id: "portpro", position: [-32, -6, -72], radius: 9, scanRange: 20, discoverRange: 65 },
   asset: { id: "asset", position: [-74, 4, -14], radius: 10, scanRange: 20, discoverRange: 65 },
   adfinis: { id: "adfinis", position: [-52, 8, 44], radius: 7.5, scanRange: 19, discoverRange: 60 },
-  skills: { id: "skills", position: [104, 22, 82], radius: 0, scanRange: 32, discoverRange: 90 },
+  skills: { id: "skills", position: [112, 22, 88], radius: 0, scanRange: 40, discoverRange: 100 },
   certifications: { id: "certifications", position: [-104, -18, 86], radius: 3.5, scanRange: 13, discoverRange: 50 },
   gate: { id: "gate", position: [0, 26, -150], radius: 0, scanRange: 11, discoverRange: 120 },
 };
