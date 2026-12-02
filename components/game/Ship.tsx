@@ -74,7 +74,7 @@ export function Ship() {
     const s = runtime.ship;
     const input = runtime.input;
     const game = useGame.getState();
-    const flying = game.phase === "playing" && !game.logOpen;
+    const flying = game.phase === "playing" && !game.logOpen && !game.helpOpen;
 
     // ── resolve control intent ──
     let yawIn = 0;

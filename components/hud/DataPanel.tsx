@@ -25,7 +25,7 @@ export function DataPanel() {
           animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
           exit={reduced ? { opacity: 0 } : { opacity: 0, x: 30, filter: "blur(4px)" }}
           transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
-          className="pointer-events-auto fixed inset-x-3 bottom-3 z-30 max-h-[62dvh] overflow-y-auto border border-holo/40 bg-ink/85 p-5 text-bone shadow-[0_0_40px_rgba(124,244,255,0.12)] backdrop-blur-md sm:inset-x-auto sm:bottom-auto sm:right-5 sm:top-24 sm:max-h-[calc(100dvh-8rem)] sm:w-[430px]"
+          className="pointer-events-auto fixed inset-x-3 bottom-3 z-30 max-h-[62dvh] overflow-y-auto border border-holo/40 bg-ink/85 p-5 text-bone shadow-[0_0_40px_rgba(124,244,255,0.12)] backdrop-blur-md sm:inset-x-auto sm:bottom-auto sm:right-5 sm:top-24 sm:max-h-[calc(100dvh-20rem)] sm:w-[430px]"
         >
           <div aria-hidden="true" className="scanlines pointer-events-none absolute inset-0 opacity-60" />
           <div aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-3 w-3 border-l border-t border-holo" />

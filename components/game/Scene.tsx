@@ -21,6 +21,7 @@ import { WorldTitle } from "@/components/game/objects/WorldTitle";
 import { HoloTags } from "@/components/game/HoloTags";
 import { ScanSystem } from "@/components/game/ScanSystem";
 import { ScanFx } from "@/components/game/ScanFx";
+import { Projector } from "@/components/game/Projector";
 import { palette } from "@/lib/palette";
 
 export function Scene() {
@@ -55,6 +56,7 @@ export function Scene() {
       <ScanSystem />
       <CameraRig />
       <ScanFx />
+      <Projector />
       <Effects />
     </>
   );
