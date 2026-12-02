@@ -28,15 +28,16 @@ void mainUv(inout vec2 uv){
     off.x /= uAspect;
     uv -= off;
   }
-  // warp: radial pull + swirl toward screen centre
+  // warp: frame-dragging swirl around the hole (falls off with distance)
   if (uWarp > 0.0) {
-    vec2 c = uv - 0.5;
+    vec2 c = uv - uCenter;
+    c.x *= uAspect;
     float rr = length(c);
-    float ang = uWarp * 2.6 * (1.0 - smoothstep(0.0, 0.75, rr)) + uWarp * 0.4 * sin(uTime * 3.0 + rr * 20.0) * 0.05;
+    float ang = uWarp * uWarp * 3.5 / (1.0 + rr * 4.0) + uTime * uWarp * 0.6;
     float s = sin(ang), co = cos(ang);
     c = mat2(co, -s, s, co) * c;
-    c *= 1.0 - uWarp * 0.35 * (1.0 - rr);
-    uv = c + 0.5;
+    c.x /= uAspect;
+    uv = c + uCenter;
   }
 }
 
@@ -48,9 +49,9 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   float r = length(d);
   float ring = exp(-pow((r - uRadius * 1.25) / (uRadius * 0.08 + 0.0001), 2.0)) * uStrength * 0.5;
   col += vec3(1.0, 0.62, 0.3) * ring;
-  // warp tint to signal amber then to white
-  col = mix(col, col * vec3(1.25, 0.85, 0.6) + vec3(0.08, 0.03, 0.0), uWarp * 0.6);
-  col += vec3(1.0, 0.85, 0.7) * smoothstep(0.75, 1.0, uWarp);
+  // warp: warm the image, then white-out at the very end
+  col = mix(col, col * vec3(1.3, 0.9, 0.65), uWarp * 0.5);
+  col += vec3(1.0, 0.85, 0.7) * smoothstep(0.85, 1.0, uWarp);
   outputColor = vec4(col, inputColor.a);
 }
 `;

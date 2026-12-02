@@ -86,7 +86,7 @@ export function ScanSystem() {
     }
 
     // signal gate
-    if (isGateOpen(game.decoded.length) && ship.distanceTo(positions.gate) < GATE_HORIZON * 2.2) {
+    if (isGateOpen(game.decoded.length) && ship.distanceTo(positions.gate) < GATE_HORIZON * 3.2) {
       game.setTravelTarget(null);
       game.openPanel(null);
       game.setPhase("warp");

@@ -138,11 +138,10 @@ export function Ship() {
     const speed = s.velocity.length();
     if (speed > cap) s.velocity.multiplyScalar(MathUtils.lerp(1, cap / speed, 1 - Math.exp(-3 * dt)));
 
-    // warp: gravity pulls the ship into the gate
+    // warp: the ship is caught at the horizon — it slows to a crawl while
+    // space bends around it (the lensing effect does the heavy lifting)
     if (game.phase === "warp") {
-      bodyPos.set(...WORLD.gate.position);
-      toBody.copy(bodyPos).sub(s.position);
-      s.velocity.multiplyScalar(Math.exp(-2 * dt)).addScaledVector(toBody, dt * 2.5);
+      s.velocity.multiplyScalar(Math.exp(-2.5 * dt));
     }
 
     s.position.addScaledVector(s.velocity, dt);

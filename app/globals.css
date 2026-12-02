@@ -53,6 +53,11 @@ body {
   outline-offset: 3px;
 }
 
+/* programmatic focus targets (headings) shouldn't show a ring */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 /* Thin instrument scanlines, used by HUD and recruiter mode */
 .scanlines {
   background-image: repeating-linear-gradient(

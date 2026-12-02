@@ -11,6 +11,7 @@ import { TargetMarkers } from "@/components/hud/TargetMarkers";
 import { ShipLog } from "@/components/hud/ShipLog";
 import { Toasts } from "@/components/hud/Toasts";
 import { HelpOverlay } from "@/components/hud/HelpOverlay";
+import { Ending } from "@/components/hud/Ending";
 import { useHudKeys } from "@/hooks/useHudKeys";
 import { useRafLoop } from "@/hooks/useRafLoop";
 import { runtime } from "@/lib/runtime";
@@ -62,6 +63,7 @@ export function Hud() {
       <Toasts />
       <ShipLog />
       <HelpOverlay />
+      <Ending />
     </div>
   );
 }

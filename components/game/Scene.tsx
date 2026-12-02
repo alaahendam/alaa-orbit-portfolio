@@ -22,6 +22,7 @@ import { HoloTags } from "@/components/game/HoloTags";
 import { ScanSystem } from "@/components/game/ScanSystem";
 import { ScanFx } from "@/components/game/ScanFx";
 import { Projector } from "@/components/game/Projector";
+import { WarpSystem } from "@/components/game/WarpSystem";
 import { palette } from "@/lib/palette";
 
 export function Scene() {
@@ -54,6 +55,7 @@ export function Scene() {
       {/* order matters: ship physics → world logic → camera → fx */}
       <Ship />
       <ScanSystem />
+      <WarpSystem />
       <CameraRig />
       <ScanFx />
       <Projector />

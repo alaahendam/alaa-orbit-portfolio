@@ -37,7 +37,8 @@ export function Effects() {
     lensing.uniform<Vector2>("uCenter").value.set(cx, cy);
     lensing.uniform<number>("uRadius").value = radius;
     lensing.uniform<number>("uAspect").value = aspect;
-    lensing.uniform<number>("uStrength").value = behind || radius > 2 ? 0 : open ? 0.9 : 0.45;
+    const base = open ? 0.9 : 0.45;
+    lensing.uniform<number>("uStrength").value = behind || radius > 3 ? 0 : base + runtime.warp * 1.6;
     lensing.uniform<number>("uWarp").value = reduced ? 0 : runtime.warp;
     lensing.uniform<number>("uTime").value = clock.elapsedTime;
 
