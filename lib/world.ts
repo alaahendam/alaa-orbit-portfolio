@@ -42,3 +42,4 @@ export const EASTER_EGG = { position: [158, 74, -118] as Vec3, range: 14 };
 export const SHIP_START: Vec3 = [8, 6, 118];
 export const WORLD_BOUNDARY = 240;
 export const GATE_HORIZON = 6;
+export const STAR_RADIUS = 9;

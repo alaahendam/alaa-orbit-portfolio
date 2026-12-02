@@ -23,7 +23,7 @@ import { ScanSystem } from "@/components/game/ScanSystem";
 import { ScanFx } from "@/components/game/ScanFx";
 import { Projector } from "@/components/game/Projector";
 import { WarpSystem } from "@/components/game/WarpSystem";
-import { palette } from "@/lib/palette";
+import { FILL_COLOR, SUN_COLOR, SUN_INTENSITY } from "@/lib/lighting";
 
 export function Scene() {
   return (
@@ -32,10 +32,9 @@ export function Scene() {
       <Starfield />
       <SpaceDust />
 
-      {/* The core star is the key light of the whole system */}
-      <pointLight position={[0, 0, 0]} color="#ffb27a" intensity={3.2} decay={0} />
-      <hemisphereLight args={[palette.holo, "#1a0d06", 0.14]} />
-      <ambientLight intensity={0.06} />
+      {/* ONE key light: the star. A whisper of cold galactic fill, no ambient. */}
+      <pointLight position={[0, 0, 0]} color={SUN_COLOR} intensity={SUN_INTENSITY} decay={0} />
+      <hemisphereLight args={[FILL_COLOR, "#000000", 0.6]} />
 
       <CoreStar />
       <AirDefenseStation />

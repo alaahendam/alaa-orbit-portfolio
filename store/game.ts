@@ -5,7 +5,9 @@ import { ACHIEVEMENTS, type AchievementId } from "@/lib/achievements";
 import { TARGET_IDS, type TargetId } from "@/lib/world";
 
 export type Phase = "loading" | "boot" | "reveal" | "playing" | "warp" | "ending";
-export type Quality = "high" | "low";
+export type Quality = "low" | "medium" | "high";
+export type QualityMode = "auto" | Quality;
+export const QUALITY_ORDER: Quality[] = ["low", "medium", "high"];
 
 export interface Toast {
   id: number;
@@ -27,7 +29,10 @@ interface GameState {
   helpOpen: boolean;
   helpSeen: boolean;
   muted: boolean;
+  /** Effective render tier. */
   quality: Quality;
+  /** "auto" lets PerformanceMonitor move `quality`; otherwise it is pinned. */
+  qualityMode: QualityMode;
   reducedMotion: boolean;
   touch: boolean;
   /** Current target in scan range (changes rarely; the per-frame progress lives in runtime). */
@@ -46,7 +51,9 @@ interface GameState {
   setLogOpen: (open: boolean) => void;
   setHelpOpen: (open: boolean) => void;
   toggleMuted: () => void;
+  /** Automatic tier change (ignored unless qualityMode is "auto"). */
   setQuality: (q: Quality) => void;
+  setQualityMode: (m: QualityMode) => void;
   setReducedMotion: (v: boolean) => void;
   setTouch: (v: boolean) => void;
   setScanTarget: (id: TargetId | null) => void;
@@ -99,6 +106,7 @@ export const useGame = create<GameState>()(
       helpSeen: false,
       muted: true,
       quality: "high",
+      qualityMode: "auto",
       reducedMotion: false,
       touch: false,
       scanTarget: null,
@@ -157,7 +165,11 @@ export const useGame = create<GameState>()(
       setLogOpen: (logOpen) => set({ logOpen }),
       setHelpOpen: (helpOpen) => set(helpOpen ? { helpOpen } : { helpOpen, helpSeen: true }),
       toggleMuted: () => set((s) => ({ muted: !s.muted })),
-      setQuality: (quality) => set({ quality }),
+      setQuality: (quality) => {
+        if (get().qualityMode === "auto") set({ quality });
+      },
+      setQualityMode: (qualityMode) =>
+        set(qualityMode === "auto" ? { qualityMode } : { qualityMode, quality: qualityMode }),
       setReducedMotion: (reducedMotion) => set({ reducedMotion }),
       setTouch: (touch) => set({ touch }),
       setScanTarget: (scanTarget) => set({ scanTarget }),
@@ -176,9 +188,11 @@ export const useGame = create<GameState>()(
         eggFound: s.eggFound,
         helpSeen: s.helpSeen,
         muted: s.muted,
+        qualityMode: s.qualityMode,
       }),
-      onRehydrateStorage: () => () => {
-        useGame.setState({ hydrated: true });
+      onRehydrateStorage: () => (state) => {
+        const mode = state?.qualityMode ?? "auto";
+        useGame.setState(mode === "auto" ? { hydrated: true } : { hydrated: true, quality: mode });
       },
     },
   ),

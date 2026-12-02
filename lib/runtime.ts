@@ -46,6 +46,8 @@ export const runtime = {
   intro: 0,
   /** 0..1 warp sequence through the signal gate */
   warp: 0,
+  /** 0..1 autopilot warp-travel intensity (streaks, FOV, chroma) */
+  travelWarp: 0,
   /** seconds spent above the "speed demon" threshold */
   speedDemonTime: 0,
   markers: new Map<TargetId, MarkerScreen>(),
