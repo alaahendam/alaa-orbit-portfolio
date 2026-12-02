@@ -6,6 +6,8 @@ import { LoadingScreen } from "@/components/hud/LoadingScreen";
 import { LOAD_STEPS, useLoading } from "@/lib/loading";
 import { detectLowEnd, detectTouch, prefersReducedMotion } from "@/lib/device";
 import { useGame } from "@/store/game";
+import { useFlightInput } from "@/hooks/useFlightInput";
+import { runtime } from "@/lib/runtime";
 
 const GameCanvas = dynamic(() => import("@/components/game/GameCanvas"), { ssr: false });
 
@@ -15,6 +17,9 @@ export function GameShell() {
 
   useEffect(() => {
     void useGame.persist.rehydrate();
+    if (process.env.NODE_ENV === "development") {
+      (window as unknown as { __lastSignal: unknown }).__lastSignal = { useGame, runtime };
+    }
     const g = useGame.getState();
     g.setTouch(detectTouch());
     if (detectLowEnd()) g.setQuality("low");
@@ -26,8 +31,11 @@ export function GameShell() {
   }, []);
 
   useEffect(() => {
-    if (allLoaded && useGame.getState().phase === "loading") useGame.getState().setPhase("boot");
+    if (allLoaded && useGame.getState().phase === "loading") useGame.getState().setPhase("reveal");
   }, [allLoaded]);
+
+  const touch = useGame((s) => s.touch);
+  useFlightInput(phase === "playing" && !touch);
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-ink">
