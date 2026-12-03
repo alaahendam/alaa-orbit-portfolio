@@ -44,19 +44,21 @@ vec2 cellular3(vec3 p){
 `;
 
 /**
- * Given unit position p (object space), its height h0, and heights sampled
- * at p + e*tangentX / tangentY, build a perturbed world-space normal.
- * modelMatrix is declared so the fragment stage can rotate the result.
+ * Bump mapping from a height field using the surface-gradient method
+ * (screen-space derivatives): ONE height evaluation per pixel instead of
+ * three, which matters for cellular/fbm heights on integrated GPUs.
+ * pos = world position, h = height in world units.
  */
 export const bumpGLSL = /* glsl */ `
-uniform mat4 modelMatrix;
-void tangentBasis(vec3 n, out vec3 t, out vec3 b){
-  vec3 up = abs(n.y) < 0.95 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
-  t = normalize(cross(up, n));
-  b = cross(n, t);
-}
-vec3 bumpToWorld(vec3 n, vec3 t, vec3 b, float h0, float hx, float hy, float e, float strength){
-  vec3 nObj = normalize(n - strength * ((hx - h0) / e * t + (hy - h0) / e * b));
-  return normalize(mat3(modelMatrix) * nObj);
+vec3 perturbNormal(vec3 n, vec3 pos, float h, float strength){
+  vec3 dpdx = dFdx(pos);
+  vec3 dpdy = dFdy(pos);
+  float dhdx = dFdx(h);
+  float dhdy = dFdy(h);
+  vec3 r1 = cross(dpdy, n);
+  vec3 r2 = cross(n, dpdx);
+  float det = dot(dpdx, r1);
+  vec3 grad = sign(det) * (dhdx * r1 + dhdy * r2);
+  return normalize(abs(det) * n - strength * grad);
 }
 `;
