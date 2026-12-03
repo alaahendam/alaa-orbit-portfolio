@@ -65,7 +65,7 @@ void main(){
   float fillArc = ring * step(ang, uProgress);
   float ticks = smoothstep(0.02, 0.0, abs(r - 0.82)) * step(0.5, fract(ang * 48.0)) * 0.5;
   float spin = smoothstep(0.03, 0.0, abs(r - 0.98)) * step(0.85, fract(ang * 3.0 - uTime * 0.6));
-  float a = track + fillArc * 1.4 + ticks + spin * 0.8;
+  float a = track * 0.35 + fillArc * 1.4 + ticks * 0.3 + spin * 0.4;
   gl_FragColor = vec4(uColor * a * 1.8, a);
 }
 `;

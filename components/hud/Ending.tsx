@@ -7,6 +7,7 @@ import { ContactLinks } from "@/components/ContactLinks";
 import { GlitchText } from "@/components/hud/GlitchText";
 import { profile } from "@/data/profile";
 import { resetShip, runtime } from "@/lib/runtime";
+import { setTimeDilation } from "@/lib/audio";
 import { useRafLoop } from "@/hooks/useRafLoop";
 import { TOTAL_FRAGMENTS, useGame } from "@/store/game";
 
@@ -19,7 +20,11 @@ export function Ending() {
   const heading = useRef<HTMLHeadingElement>(null);
 
   useRafLoop(() => {
-    if (flash.current) flash.current.style.opacity = String(Math.pow(runtime.warp, 3));
+    if (flash.current) {
+      // hold the white-out back for the final quarter: the build-up stays dark
+      const k = Math.min(Math.max((runtime.warp - 0.78) / 0.22, 0), 1);
+      flash.current.style.opacity = String(k * k);
+    }
   }, phase === "warp");
 
   useEffect(() => {
@@ -28,6 +33,7 @@ export function Ending() {
 
   const keepExploring = () => {
     resetShip();
+    setTimeDilation(0);
     runtime.intro = 0;
     useGame.getState().setPhase("reveal");
   };
@@ -43,7 +49,7 @@ export function Ending() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="ending-title"
-            className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink px-5 py-16"
+            className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink px-5 pb-16 pt-36 sm:py-16"
             initial={{ opacity: 0, backgroundColor: "#fff1e0" }}
             animate={{ opacity: 1, backgroundColor: "#06070a" }}
             transition={{ duration: reduced ? 0.2 : 1.6, ease: "easeOut" }}

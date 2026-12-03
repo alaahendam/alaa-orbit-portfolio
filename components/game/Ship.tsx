@@ -2,25 +2,32 @@
 
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Trail } from "@react-three/drei";
-import { MathUtils, Vector3, type Group, type Mesh, type MeshBasicMaterial } from "three";
+import { MathUtils, Vector3, type Group } from "three";
 import { runtime } from "@/lib/runtime";
-import { EASTER_EGG, GATE_HORIZON, WORLD, WORLD_BOUNDARY, type TargetId } from "@/lib/world";
-import { palette } from "@/lib/palette";
+import { EASTER_EGG, WORLD, WORLD_BOUNDARY } from "@/lib/world";
+import {
+  CINEMATIC_SECONDS,
+  WARP_MIN_DISTANCE,
+  planWarp,
+  resetTravel,
+  standoffFor,
+  travel,
+  warpPoint,
+} from "@/lib/autopilot";
+import { sfx } from "@/lib/audio";
+import { ACCEL, BOOST_ACCEL, BOOST_SPEED, MAX_SPEED } from "@/lib/flight";
 import { useGame } from "@/store/game";
+import { ShipModel } from "@/components/game/ShipModel";
 
 // ── tuning ──────────────────────────────────────────────────────────────────
-const ACCEL = 30;
-const BOOST_ACCEL = 85;
-const MAX_SPEED = 42;
-const BOOST_SPEED = 95;
-const YAW_RATE = 1.7;
-const PITCH_RATE = 1.25;
+const YAW_RATE = 1.35;
+const PITCH_RATE = 1.0;
 const PITCH_LIMIT = 1.2;
-const COAST_DRAG = 0.35; // inertia: forward velocity bleeds off slowly
-const GRIP = 2.8; // lateral velocity is killed quickly → turns feel planted
-const BRAKE_DRAG = 3.6;
-const SHIP_RADIUS = 1.4;
+const ANGULAR_RESPONSE = 4; // lower = heavier, more inertial rotation
+const COAST_DRAG = 0.3; // inertia: forward velocity bleeds off slowly
+const GRIP = 2.4; // lateral velocity is killed quickly → turns feel planted
+const BRAKE_DRAG = 3.2;
+const SHIP_RADIUS = 2.5;
 
 // preallocated scratch (no per-frame allocations)
 const fwd = new Vector3();
@@ -42,36 +49,28 @@ function wrapAngle(a: number): number {
   return Math.atan2(Math.sin(a), Math.cos(a));
 }
 
-/** Autopilot: returns yaw/pitch/thrust inputs that fly toward a stand-off point. */
-function autopilot(
-  target: TargetId,
-  out: { yaw: number; pitch: number; thrust: number; brake: boolean; arrived: boolean },
-) {
-  const body = WORLD[target];
-  bodyPos.set(...body.position);
-  const standoff = target === "gate" ? GATE_HORIZON * 3 : body.scanRange * 0.6;
-  desired.copy(runtime.ship.position).sub(bodyPos);
-  if (desired.lengthSq() < 0.001) desired.set(0, 0, 1);
-  desired.normalize().multiplyScalar(standoff).add(bodyPos).sub(runtime.ship.position);
-  const dist = desired.length();
-  const targetYaw = Math.atan2(-desired.x, -desired.z);
-  const targetPitch = Math.asin(MathUtils.clamp(desired.y / Math.max(dist, 0.001), -1, 1));
-  out.yaw = MathUtils.clamp(wrapAngle(targetYaw - runtime.ship.yaw) * 2.2, -1, 1);
-  out.pitch = MathUtils.clamp((targetPitch - runtime.ship.pitch) * 2.2, -1, 1);
-  const facing = Math.max(0, 1 - Math.abs(wrapAngle(targetYaw - runtime.ship.yaw)) / 1.2);
-  out.thrust = dist > 25 ? facing : dist > 4 ? facing * 0.4 : 0;
-  // brake so we roughly stop at the stand-off point instead of coasting past
-  out.brake = runtime.ship.speed > Math.max(dist * 0.9, 3);
-  out.arrived = dist < 6 && runtime.ship.speed < 8;
+/** Steering toward a point: yaw/pitch commands, angular error and distance. */
+const aim = { yaw: 0, pitch: 0, err: 0, dist: 0, targetYaw: 0, targetPitch: 0 };
+function aimAt(point: Vector3) {
+  desired.copy(point).sub(runtime.ship.position);
+  const dist = Math.max(desired.length(), 0.001);
+  aim.targetYaw = Math.atan2(-desired.x, -desired.z);
+  aim.targetPitch = Math.asin(MathUtils.clamp(desired.y / dist, -1, 1));
+  const dy = wrapAngle(aim.targetYaw - runtime.ship.yaw);
+  const dp = aim.targetPitch - runtime.ship.pitch;
+  aim.yaw = MathUtils.clamp(dy * 2.2, -1, 1);
+  aim.pitch = MathUtils.clamp(dp * 2.2, -1, 1);
+  aim.err = Math.abs(dy) + Math.abs(dp);
+  aim.dist = dist;
 }
 
-const ap = { yaw: 0, pitch: 0, thrust: 0, brake: false, arrived: false };
+const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const warpPos = new Vector3();
+const warpAhead = new Vector3();
 
+/** Flight model + the scout craft. Physics write into runtime.ship. */
 export function Ship() {
   const group = useRef<Group>(null);
-  const body = useRef<Group>(null);
-  const engine = useRef<Mesh>(null);
-  const engineMat = useRef<MeshBasicMaterial>(null);
   const angVel = useRef({ yaw: 0, pitch: 0 });
 
   useFrame((_, rawDt) => {
@@ -99,36 +98,92 @@ export function Ship() {
         pitchIn += dz(input.steerY) * 1.4;
       }
       const manual = yawIn !== 0 || pitchIn !== 0 || thrust !== 0 || brake;
-      if (game.travelTarget) {
-        if (manual && !game.touch) {
+      const target = game.travelTarget;
+      if (target && travel.target !== target) {
+        // engage: park point decided now, start by swinging the nose onto it
+        travel.target = target;
+        travel.phase = "align";
+        travel.t = 0;
+        standoffFor(target, s.position, travel.to);
+      }
+      if (!target && travel.target) {
+        resetTravel();
+        runtime.travelWarp = 0;
+        if (game.cinematic) game.setCinematic(false);
+      }
+      if (target && travel.phase) {
+        travel.t += dt;
+        // manual input cancels — except mid-warp, which is committed
+        if (manual && !game.touch && travel.phase !== "warp") {
           game.setTravelTarget(null);
-        } else {
-          autopilot(game.travelTarget, ap);
-          yawIn = ap.yaw;
-          pitchIn = ap.pitch;
-          thrust = ap.brake ? 0 : ap.thrust;
-          brake = ap.brake;
-          boost = !ap.brake && ap.thrust > 0.9 && s.speed > 20;
-          if (ap.arrived) game.setTravelTarget(null);
+        } else if (travel.phase === "align") {
+          aimAt(travel.to);
+          yawIn = aim.yaw;
+          pitchIn = aim.pitch;
+          thrust = 0;
+          brake = true;
+          if (aim.err < 0.06 || travel.t > 2.4) {
+            if (aim.dist > WARP_MIN_DISTANCE) {
+              planWarp(s.position, travel.to, MathUtils.clamp(aim.dist / 1100, 2.4, 5.2));
+              travel.phase = "warp";
+              sfx("jump");
+            } else {
+              travel.phase = "approach";
+            }
+            travel.t = 0;
+          }
+        } else if (travel.phase === "approach") {
+          aimAt(travel.to);
+          yawIn = aim.yaw;
+          pitchIn = aim.pitch;
+          const facing = Math.max(0, 1 - aim.err / 1.2);
+          thrust = aim.dist > 25 ? facing : aim.dist > 4 ? facing * 0.4 : 0;
+          brake = s.speed > Math.max(aim.dist * 0.9, 3);
+          if (aim.dist < 8 && s.speed < 10) {
+            travel.phase = "cinematic";
+            travel.t = 0;
+            game.setCinematic(true);
+          }
+        } else if (travel.phase === "cinematic") {
+          // hold: drift to a stop, nose easing toward the body
+          aimAt(bodyPos.set(...WORLD[target].position));
+          yawIn = aim.yaw * 0.25;
+          pitchIn = aim.pitch * 0.25;
+          brake = true;
+          if (travel.t > CINEMATIC_SECONDS) {
+            game.setCinematic(false);
+            game.setTravelTarget(null);
+            game.setSelectedTarget(null);
+          }
         }
       }
       if (boost && thrust === 0) thrust = 1;
     }
     if (game.phase === "warp") {
+      // the crossing: engines off, the ship swings its nose onto the hole
       thrust = 0;
-      yawIn = 0;
-      pitchIn = 0;
+      desired.set(...WORLD.gate.position).sub(s.position);
+      const dist = Math.max(desired.length(), 0.001);
+      const targetYaw = Math.atan2(-desired.x, -desired.z);
+      const targetPitch = Math.asin(MathUtils.clamp(desired.y / dist, -1, 1));
+      yawIn = MathUtils.clamp(wrapAngle(targetYaw - s.yaw) * 1.6, -1, 1);
+      pitchIn = MathUtils.clamp((targetPitch - s.pitch) * 1.6, -1, 1);
     }
 
-    // ── rotation (smoothed angular velocity) ──
-    const k = 1 - Math.exp(-6 * dt);
-    angVel.current.yaw += (MathUtils.clamp(yawIn, -1, 1) * YAW_RATE - angVel.current.yaw) * k;
-    angVel.current.pitch += (MathUtils.clamp(pitchIn, -1, 1) * PITCH_RATE - angVel.current.pitch) * k;
+    // ── rotation (weighted, smoothed angular velocity) ──
+    const k = 1 - Math.exp(-ANGULAR_RESPONSE * dt);
+    const yawCmd = MathUtils.clamp(yawIn, -1, 1);
+    const pitchCmd = MathUtils.clamp(pitchIn, -1, 1);
+    angVel.current.yaw += (yawCmd * YAW_RATE - angVel.current.yaw) * k;
+    angVel.current.pitch += (pitchCmd * PITCH_RATE - angVel.current.pitch) * k;
     s.yaw += angVel.current.yaw * dt;
     s.pitch = MathUtils.clamp(s.pitch + angVel.current.pitch * dt, -PITCH_LIMIT, PITCH_LIMIT);
+    // RCS fire to start AND stop a rotation: command minus current rate
+    s.rcsYaw = MathUtils.clamp((yawCmd * YAW_RATE - angVel.current.yaw) * 2, -1, 1);
+    s.rcsPitch = MathUtils.clamp((pitchCmd * PITCH_RATE - angVel.current.pitch) * 2, -1, 1);
     // visual bank into turns
-    const targetRoll = angVel.current.yaw * 0.42;
-    s.roll += (targetRoll - s.roll) * (1 - Math.exp(-5 * dt));
+    const targetRoll = angVel.current.yaw * 0.38;
+    s.roll += (targetRoll - s.roll) * (1 - Math.exp(-3.5 * dt));
     forwardFrom(s.yaw, s.pitch, fwd);
     s.forward.copy(fwd);
 
@@ -147,10 +202,40 @@ export function Ship() {
     // warp: the ship is caught at the horizon — it slows to a crawl while
     // space bends around it (the lensing effect does the heavy lifting)
     if (game.phase === "warp") {
-      s.velocity.multiplyScalar(Math.exp(-2.5 * dt));
+      bodyPos.set(...WORLD.gate.position);
+      toBody.copy(bodyPos).sub(s.position).normalize();
+      // bleed off speed, then creep inward ever more slowly (time dilation)
+      s.velocity.multiplyScalar(Math.exp(-2 * dt)).addScaledVector(toBody, dt * 8 * (1 - runtime.warp));
     }
 
-    s.position.addScaledVector(s.velocity, dt);
+    const warping = game.travelTarget !== null && travel.phase === "warp";
+    if (warping) {
+      // warp leg: follow the planned curve kinematically, nose along the path
+      const k = Math.min(travel.t / travel.duration, 1);
+      const e = easeInOutCubic(k);
+      warpPoint(e, warpPos);
+      s.velocity.copy(warpPos).sub(s.position).divideScalar(Math.max(dt, 1e-3));
+      s.position.copy(warpPos);
+      warpPoint(Math.min(e + 0.04, 1), warpAhead);
+      if (warpAhead.distanceToSquared(s.position) > 1) {
+        aimAt(warpAhead);
+        s.yaw += wrapAngle(aim.targetYaw - s.yaw) * (1 - Math.exp(-5 * dt));
+        s.pitch += (aim.targetPitch - s.pitch) * (1 - Math.exp(-5 * dt));
+      }
+      runtime.travelWarp = Math.pow(Math.sin(Math.PI * k), 0.7);
+      thrust = 1;
+      if (k >= 1) {
+        // drop out of warp with a little residual drift, then the arrival shot
+        s.velocity.copy(s.forward).multiplyScalar(14);
+        runtime.travelWarp = 0;
+        travel.phase = "cinematic";
+        travel.t = 0;
+        game.setCinematic(true);
+      }
+    } else {
+      runtime.travelWarp = 0;
+      s.position.addScaledVector(s.velocity, dt);
+    }
 
     // ── collisions with solid bodies ──
     for (const b of solidBodies) {
@@ -167,8 +252,9 @@ export function Ship() {
     }
     // easter egg pyramid is solid too
     toBody.copy(s.position).sub(eggPos);
-    if (toBody.length() < 5 && toBody.length() > 0.0001) {
-      s.position.copy(eggPos).addScaledVector(toBody.normalize(), 5);
+    const eggR = EASTER_EGG.size + SHIP_RADIUS;
+    if (toBody.length() < eggR && toBody.length() > 0.0001) {
+      s.position.copy(eggPos).addScaledVector(toBody.normalize(), eggR);
     }
 
     // ── soft world boundary ──
@@ -177,9 +263,10 @@ export function Ship() {
       s.velocity.addScaledVector(s.position, (-(r - WORLD_BOUNDARY) * 0.6 * dt) / r);
     }
 
-    s.speed = s.velocity.length();
-    s.boosting = boost && thrust > 0;
+    s.speed = warping ? Math.min(s.velocity.length(), 9999) : s.velocity.length();
+    s.boosting = (boost && thrust > 0) || warping;
     s.braking = brake;
+    s.thrust = Math.max(0, thrust) * (s.speed < BOOST_SPEED * 1.05 ? 1 : 0.6);
 
     // ── apply to scene graph ──
     if (group.current) {
@@ -187,75 +274,11 @@ export function Ship() {
       group.current.rotation.set(s.pitch, s.yaw, s.roll, "YXZ");
       group.current.visible = game.phase !== "ending";
     }
-    if (body.current) {
-      // idle bob for life when drifting
-      body.current.position.y = Math.sin(runtime.time * 1.6) * 0.06;
-    }
-    const heat = Math.max(Math.abs(thrust), s.speed / BOOST_SPEED) * (s.boosting ? 1.6 : 1);
-    if (engine.current) engine.current.scale.setScalar(0.35 + heat * 0.35);
-    if (engineMat.current) engineMat.current.color.setRGB(1 + heat * 2.2, 0.4 + heat * 0.8, 0.12 + heat * 0.2);
   });
 
   return (
     <group ref={group}>
-      <group ref={body}>
-        {/* hull: faceted dart */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -0.4]}>
-          <coneGeometry args={[0.62, 3.4, 6]} />
-          <meshStandardMaterial color="#5a606b" metalness={0.7} roughness={0.38} flatShading />
-        </mesh>
-        {/* rear block */}
-        <mesh position={[0, 0, 1.45]}>
-          <boxGeometry args={[1.05, 0.55, 0.7]} />
-          <meshStandardMaterial color="#1b1e24" metalness={0.6} roughness={0.5} flatShading />
-        </mesh>
-        {/* dorsal fin */}
-        <mesh position={[0, 0.48, 0.9]} rotation={[0.35, 0, 0]}>
-          <boxGeometry args={[0.06, 0.6, 1.1]} />
-          <meshStandardMaterial color={palette.steel} metalness={0.7} roughness={0.4} />
-        </mesh>
-        {/* swept wings with slight anhedral */}
-        {[-1, 1].map((side) => (
-          <group key={side} position={[side * 1.05, -0.05, 0.75]} rotation={[0, side * 0.42, side * -0.1]}>
-            <mesh>
-              <boxGeometry args={[1.9, 0.05, 0.85]} />
-              <meshStandardMaterial color="#4a4f58" metalness={0.65} roughness={0.42} flatShading />
-            </mesh>
-            {/* amber accent stripe */}
-            <mesh position={[side * 0.2, 0.031, 0.15]}>
-              <boxGeometry args={[1.2, 0.01, 0.08]} />
-              <meshBasicMaterial color={[2.2, 0.9, 0.25]} toneMapped={false} />
-            </mesh>
-            {/* wingtip nav light */}
-            <mesh position={[side * 0.95, 0, 0.3]}>
-              <sphereGeometry args={[0.07, 8, 8]} />
-              <meshBasicMaterial color={side < 0 ? [3, 0.9, 0.2] : [0.4, 2.6, 3]} toneMapped={false} />
-            </mesh>
-          </group>
-        ))}
-        {/* cockpit glass */}
-        <mesh position={[0, 0.28, -0.35]} scale={[0.32, 0.18, 0.75]}>
-          <sphereGeometry args={[1, 16, 12]} />
-          <meshStandardMaterial
-            color="#0b2a30"
-            emissive={palette.holo}
-            emissiveIntensity={0.35}
-            metalness={0.9}
-            roughness={0.15}
-          />
-        </mesh>
-        {/* engine nozzle */}
-        <mesh position={[0, 0, 1.85]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.32, 0.4, 0.3, 10, 1, true]} />
-          <meshStandardMaterial color="#111317" metalness={0.8} roughness={0.3} side={2} />
-        </mesh>
-        <Trail width={1.1} length={9} color={palette.signal} attenuation={(t) => t * t} decay={1.4}>
-          <mesh ref={engine} position={[0, 0, 2]}>
-            <sphereGeometry args={[0.28, 12, 12]} />
-            <meshBasicMaterial ref={engineMat} color={[3, 1.2, 0.3]} toneMapped={false} />
-          </mesh>
-        </Trail>
-      </group>
+      <ShipModel />
     </group>
   );
 }

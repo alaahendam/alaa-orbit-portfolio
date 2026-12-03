@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { SharedShaderMaterial } from "@/components/game/SharedShaderMaterial";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Billboard, Text } from "@react-three/drei";
 import {
@@ -16,6 +17,7 @@ import {
   type LineBasicMaterial,
 } from "three";
 import { nebulaFragment, nebulaVertex } from "@/shaders/nebula";
+import { NebulaVolume } from "@/components/game/objects/NebulaVolume";
 import { skillGroups, type SkillGroup } from "@/data/profile";
 import { WORLD } from "@/lib/world";
 import { createRng } from "@/lib/rng";
@@ -26,9 +28,10 @@ import { useGame } from "@/store/game";
 import { useDispose } from "@/hooks/useDispose";
 
 const CENTER = new Vector3(...WORLD.skills.position);
-const REVEAL_FAR = 100;
-const REVEAL_NEAR = 40;
-const LABEL_DISTANCE = 80;
+const NEB_SCALE = WORLD.skills.size / 30;
+const REVEAL_FAR = 100 * NEB_SCALE;
+const REVEAL_NEAR = 40 * NEB_SCALE;
+const LABEL_DISTANCE = 80 * NEB_SCALE;
 
 const GROUP_COLORS: Record<SkillGroup["id"], string> = {
   frontend: palette.holo,
@@ -95,9 +98,17 @@ function buildConstellations(): { stars: Star[]; lines: Float32Array } {
 
 const dummy = new Object3D();
 
-/** Skill Nebula — fly in and the dust resolves into constellations of skills. */
+
+/**
+ * Skill Nebula — a volumetric cloud (ray-marched on medium/high, layered
+ * billboards on low). The skills inside are dim, unlabelled star clusters
+ * until the nebula is scanned; then they brighten into labelled
+ * constellations.
+ */
 export function SkillNebula() {
-  const low = useGame((s) => s.quality === "low");
+  const quality = useGame((s) => s.quality);
+  const low = quality === "low";
+  const scanned = useGame((s) => s.decoded.includes("skills"));
   const clouds = useRef<InstancedMesh>(null);
   const starMesh = useRef<InstancedMesh>(null);
   const lineMat = useRef<LineBasicMaterial>(null);
@@ -133,10 +144,17 @@ export function SkillNebula() {
   );
   useShaderTime(cloudUniforms);
 
+  // dim until scanned, then they light up
   const starColors = useMemo(
-    () => stars.map((s) => new Color(GROUP_COLORS[s.group]).multiplyScalar(2.6)),
-    [stars],
+    () => stars.map((s) => new Color(GROUP_COLORS[s.group]).multiplyScalar(scanned ? 2.6 : 0.35)),
+    [stars, scanned],
   );
+  useEffect(() => {
+    const sm = starMesh.current;
+    if (!sm) return;
+    stars.forEach((_, i) => sm.setColorAt(i, starColors[i]));
+    if (sm.instanceColor) sm.instanceColor.needsUpdate = true;
+  }, [stars, starColors]);
 
   const lineGeo = useMemo(() => {
     const g = new BufferGeometry();
@@ -148,10 +166,6 @@ export function SkillNebula() {
   const placed = useRef(false);
   useFrame(({ clock }) => {
     const sm = starMesh.current;
-    if (!placed.current && sm) {
-      stars.forEach((_, i) => sm.setColorAt(i, starColors[i]));
-      if (sm.instanceColor) sm.instanceColor.needsUpdate = true;
-    }
     if (!placed.current && clouds.current) {
       const rng = createRng(5151);
       for (let i = 0; i < count; i++) {
@@ -168,14 +182,14 @@ export function SkillNebula() {
       const t = clock.elapsedTime;
       stars.forEach((s, i) => {
         dummy.position.copy(s.position);
-        dummy.scale.setScalar((0.35 + reveal * 0.65) * (0.85 + 0.15 * Math.sin(t * 2 + i)));
+        dummy.scale.setScalar((scanned ? 0.45 + reveal * 0.65 : 0.4) * (0.85 + 0.15 * Math.sin(t * 2 + i)));
         dummy.updateMatrix();
         sm.setMatrixAt(i, dummy.matrix);
       });
       sm.instanceMatrix.needsUpdate = true;
     }
-    if (lineMat.current) lineMat.current.opacity = reveal * 0.45;
-    const want = d < LABEL_DISTANCE;
+    if (lineMat.current) lineMat.current.opacity = scanned ? reveal * 0.35 : 0;
+    const want = scanned && d < LABEL_DISTANCE;
     if (want !== labelsRef.current) {
       labelsRef.current = want;
       setLabels(want);
@@ -183,17 +197,21 @@ export function SkillNebula() {
   });
 
   return (
-    <group position={WORLD.skills.position}>
-      <instancedMesh ref={clouds} args={[cloudGeo, undefined, count]} frustumCulled={false}>
-        <shaderMaterial
-          vertexShader={nebulaVertex}
-          fragmentShader={nebulaFragment}
-          uniforms={cloudUniforms}
-          transparent
-          depthWrite={false}
-          blending={AdditiveBlending}
-        />
-      </instancedMesh>
+    <>
+    {quality !== "low" && <NebulaVolume quality={quality} />}
+    <group position={WORLD.skills.position} scale={NEB_SCALE}>
+      {low && (
+        <instancedMesh ref={clouds} args={[cloudGeo, undefined, count]} frustumCulled={false}>
+          <SharedShaderMaterial
+            vertexShader={nebulaVertex}
+            fragmentShader={nebulaFragment}
+            uniforms={cloudUniforms}
+            transparent
+            depthWrite={false}
+            blending={AdditiveBlending}
+          />
+        </instancedMesh>
+      )}
       <instancedMesh ref={starMesh} args={[undefined, undefined, stars.length]} frustumCulled={false}>
         <icosahedronGeometry args={[0.32, 1]} />
         <meshBasicMaterial toneMapped={false} />
@@ -224,5 +242,6 @@ export function SkillNebula() {
         </>
       )}
     </group>
+    </>
   );
 }

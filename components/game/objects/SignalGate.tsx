@@ -1,55 +1,108 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { SharedShaderMaterial } from "@/components/game/SharedShaderMaterial";
+import { useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Billboard } from "@react-three/drei";
-import { AdditiveBlending, DoubleSide, type Group } from "three";
-import { diskFragment, diskVertex, photonRingFragment } from "@/shaders/blackhole";
-import { beamFragment, beamVertex } from "@/shaders/beam";
+import { AdditiveBlending, BackSide, DoubleSide, Euler, Matrix3, Matrix4, Vector3 } from "three";
+import {
+  bhRaymarchFragment,
+  bhRaymarchVertex,
+  diskFragment,
+  diskVertex,
+  photonRingFragment,
+} from "@/shaders/blackhole";
 import { surfaceVertex } from "@/shaders/common";
 import { GATE_HORIZON, WORLD } from "@/lib/world";
-import { palette } from "@/lib/palette";
-import { useBeamUniforms, useShaderTime } from "@/hooks/useShaderTime";
+import { useShaderTime } from "@/hooks/useShaderTime";
 import { isGateOpen, useGame } from "@/store/game";
 
-const INNER = GATE_HORIZON * 1.2;
-const OUTER = GATE_HORIZON * 4.4;
+// nearly edge-on to the usual approach (from +Z), seen slightly from above:
+// the far side of the disk is lensed up over the hole and down beneath it
+const TILT = new Euler(0.1, 0.3, 0.07);
+const CENTER = new Vector3(...WORLD.gate.position);
+// disk geometry in Schwarzschild radii (horizon = 1)
+const INNER = 2.6;
+const OUTER = 6.2;
+const BOUND = 7.2;
+const DEFINES_MEDIUM = { STEPS: 56 };
+const DEFINES_HIGH = { STEPS: 110 };
+
+/** world → disk-local rotation (disk lies in local XZ, normal +Y) */
+const TO_LOCAL = new Matrix3().setFromMatrix4(new Matrix4().makeRotationFromEuler(TILT)).transpose();
 
 /**
- * The Signal Gate — a black hole. Dormant (dim ember disk) until enough of the
- * signal is decoded, then it blazes open. Lensing is done in post (Effects).
+ * The Signal Gate — a black hole. Dormant (a dim ember disk) until enough of
+ * the signal is decoded, then it blazes open. Medium/High: ray-marched
+ * geodesics (thin Doppler-beamed disk wrapping over and under the hole,
+ * photon ring, true darkness). Low: a cheaper geometry disk + photon ring
+ * sprite. The surrounding starfield is lensed in post (Effects).
  */
 export function SignalGate() {
-  const jets = useRef<Group>(null);
+  const quality = useGame((s) => s.quality);
+
+  const raymarch = useMemo(
+    () => ({
+      uCenter: { value: CENTER },
+      uRs: { value: GATE_HORIZON },
+      uToLocal: { value: TO_LOCAL },
+      uTime: { value: 0 },
+      uOpen: { value: 0 },
+      uInner: { value: INNER },
+      uOuter: { value: OUTER },
+      uBound: { value: BOUND },
+    }),
+    [],
+  );
   const disk = useMemo(
-    () => ({ uTime: { value: 0 }, uInner: { value: INNER }, uOuter: { value: OUTER }, uOpen: { value: 0 } }),
+    () => ({
+      uTime: { value: 0 },
+      uInner: { value: GATE_HORIZON * INNER },
+      uOuter: { value: GATE_HORIZON * OUTER },
+      uOpen: { value: 0 },
+    }),
     [],
   );
   const ring = useMemo(() => ({ uTime: { value: 0 }, uOpen: { value: 0 } }), []);
-  const jet = useBeamUniforms(palette.holo, 0.55, 10, 30);
-  useShaderTime(disk, ring, jet);
+  useShaderTime(raymarch, disk, ring);
 
   useFrame((_, dt) => {
     const target = isGateOpen(useGame.getState().decoded.length) ? 1 : 0;
-    const v = disk.uOpen.value + (target - disk.uOpen.value) * (1 - Math.exp(-1.2 * dt));
+    const v = raymarch.uOpen.value + (target - raymarch.uOpen.value) * (1 - Math.exp(-0.8 * dt));
+    raymarch.uOpen.value = v;
     disk.uOpen.value = v;
     ring.uOpen.value = v;
-    if (jets.current) {
-      jets.current.visible = v > 0.05;
-      jets.current.scale.set(1, v, 1);
-    }
   });
 
+  if (quality !== "low") {
+    return (
+      <mesh position={CENTER} scale={GATE_HORIZON * BOUND} renderOrder={2}>
+        <sphereGeometry args={[1, 48, 32]} />
+        <SharedShaderMaterial
+          key={quality}
+          vertexShader={bhRaymarchVertex}
+          fragmentShader={bhRaymarchFragment}
+          defines={quality === "high" ? DEFINES_HIGH : DEFINES_MEDIUM}
+          uniforms={raymarch}
+          side={BackSide}
+          transparent
+          premultipliedAlpha
+          depthWrite={false}
+        />
+      </mesh>
+    );
+  }
+
   return (
-    <group position={WORLD.gate.position}>
+    <group position={CENTER}>
       <mesh>
         <sphereGeometry args={[GATE_HORIZON, 48, 48]} />
         <meshBasicMaterial color="black" />
       </mesh>
-      <group rotation={[1.25, 0.2, 0.15]}>
-        <mesh>
-          <ringGeometry args={[INNER, OUTER, 192, 6]} />
-          <shaderMaterial
+      <group rotation={TILT}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[GATE_HORIZON * INNER, GATE_HORIZON * OUTER, 192, 6]} />
+          <SharedShaderMaterial
             vertexShader={diskVertex}
             fragmentShader={diskFragment}
             uniforms={disk}
@@ -59,28 +112,11 @@ export function SignalGate() {
             blending={AdditiveBlending}
           />
         </mesh>
-        {/* polar jets once the gate is open */}
-        <group ref={jets} rotation={[Math.PI / 2, 0, 0]}>
-          {[1, -1].map((s) => (
-            <mesh key={s} position={[0, s * 34, 0]}>
-              <cylinderGeometry args={[0.25, 1.6, 60, 12, 1, true]} />
-              <shaderMaterial
-                vertexShader={beamVertex}
-                fragmentShader={beamFragment}
-                uniforms={jet}
-                transparent
-                depthWrite={false}
-                blending={AdditiveBlending}
-                side={DoubleSide}
-              />
-            </mesh>
-          ))}
-        </group>
       </group>
       <Billboard>
         <mesh>
           <planeGeometry args={[GATE_HORIZON * 2.6, GATE_HORIZON * 2.6]} />
-          <shaderMaterial
+          <SharedShaderMaterial
             vertexShader={surfaceVertex}
             fragmentShader={photonRingFragment}
             uniforms={ring}

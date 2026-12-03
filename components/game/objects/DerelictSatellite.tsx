@@ -1,98 +1,112 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { DoubleSide, type Group, type MeshBasicMaterial } from "three";
+import { DoubleSide, Object3D, type Group, type InstancedMesh, type MeshBasicMaterial } from "three";
 import { WORLD } from "@/lib/world";
-import { palette } from "@/lib/palette";
-import { useShaderTime } from "@/hooks/useShaderTime";
+import { createRng } from "@/lib/rng";
 
-const panelVertex = /* glsl */ `
-varying vec2 vUv;
-void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-`;
-/** Solar panel: cyan cell grid, some cells dead, a crack of flicker. */
-const panelFragment = /* glsl */ `
-uniform float uTime;
-uniform float uSeed;
-varying vec2 vUv;
-float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1)) + uSeed) * 43758.5); }
-void main(){
-  vec2 g = vUv * vec2(8.0, 3.0);
-  vec2 cell = floor(g);
-  vec2 f = fract(g);
-  float line = 1.0 - smoothstep(0.0, 0.06, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
-  float dead = step(0.72, h(cell));
-  float flick = step(0.5, fract(sin(uTime * 13.0 + h(cell) * 50.0)));
-  vec3 base = mix(vec3(0.02, 0.06, 0.09), vec3(0.01), dead);
-  vec3 col = base + vec3(0.49, 0.96, 1.0) * line * (dead > 0.5 ? 0.05 * flick : 0.45);
-  gl_FragColor = vec4(col, 1.0);
-}
-`;
+const S = WORLD.certifications.size / 4.5; // model units → world
+const DEBRIS = 48;
+const dummy = new Object3D();
 
-/** Derelict Satellite — tumbling, half-dead, still broadcasting its credentials. */
+const foil = { color: "#8c6a30", metalness: 0.92, roughness: 0.34 } as const;
+const frame = { color: "#7b8088", metalness: 0.7, roughness: 0.45 } as const;
+const pv = { color: "#0b1626", metalness: 0.55, roughness: 0.28 } as const;
+
+/**
+ * Certifications — an old derelict satellite, tumbling slowly inside its own
+ * debris field: tarnished gold foil, one snapped solar wing, a dish, and a
+ * beacon that still (barely) flickers.
+ */
 export function DerelictSatellite() {
   const tumble = useRef<Group>(null);
+  const field = useRef<Group>(null);
+  const debris = useRef<InstancedMesh>(null);
   const beacon = useRef<MeshBasicMaterial>(null);
-  const a = useMemo(() => ({ uTime: { value: 0 }, uSeed: { value: 1.3 } }), []);
-  const b = useMemo(() => ({ uTime: { value: 0 }, uSeed: { value: 7.9 } }), []);
-  useShaderTime(a, b);
+
+  useLayoutEffect(() => {
+    const m = debris.current;
+    if (!m) return;
+    const rng = createRng(404);
+    for (let i = 0; i < DEBRIS; i++) {
+      const r = 3 + Math.pow(rng(), 0.7) * 9;
+      const th = rng() * Math.PI * 2;
+      const ph = Math.acos(rng() * 2 - 1);
+      dummy.position.set(r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph) * 0.6, r * Math.sin(ph) * Math.sin(th));
+      dummy.rotation.set(rng() * 6, rng() * 6, rng() * 6);
+      const s = 0.08 + Math.pow(rng(), 3) * 0.6;
+      dummy.scale.set(s * (1 + rng() * 3), s * 0.15, s * (1 + rng()));
+      dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+    }
+    m.instanceMatrix.needsUpdate = true;
+  }, []);
 
   useFrame(({ clock }, dt) => {
     if (tumble.current) {
-      tumble.current.rotation.x += dt * 0.11;
-      tumble.current.rotation.y += dt * 0.07;
-      tumble.current.rotation.z += dt * 0.04;
+      tumble.current.rotation.x += dt * 0.045;
+      tumble.current.rotation.y += dt * 0.03;
+      tumble.current.rotation.z += dt * 0.017;
     }
+    if (field.current) field.current.rotation.y += dt * 0.012;
     if (beacon.current) {
-      const on = Math.sin(clock.elapsedTime * 3) > 0.6;
-      beacon.current.color.setRGB(on ? 4 : 0.2, on ? 1.4 : 0.05, on ? 0.3 : 0.02);
+      // a dying strobe: rare, uneven flickers
+      const t = clock.elapsedTime;
+      const on = Math.sin(t * 2.1) > 0.97 || (Math.sin(t * 7.3) > 0.995 && Math.sin(t * 0.7) > 0);
+      beacon.current.color.setRGB(on ? 5 : 0.03, on ? 1.2 : 0.01, on ? 0.4 : 0.01);
     }
   });
 
   return (
-    <group position={WORLD.certifications.position}>
+    <group position={WORLD.certifications.position} scale={S}>
       <group ref={tumble}>
-        {/* bus */}
+        {/* bus wrapped in foil */}
         <mesh>
-          <boxGeometry args={[1.6, 1.3, 2.4]} />
-          <meshStandardMaterial color="#5b544a" metalness={0.6} roughness={0.7} flatShading />
+          <cylinderGeometry args={[0.9, 0.9, 2.4, 8]} />
+          <meshStandardMaterial {...foil} flatShading />
         </mesh>
-        <mesh position={[0, 0, 1.3]}>
-          <boxGeometry args={[1.2, 1, 0.3]} />
-          <meshStandardMaterial color="#b08a4a" metalness={0.9} roughness={0.35} />
+        <mesh position={[0, 1.35, 0]}>
+          <cylinderGeometry args={[0.6, 0.9, 0.3, 8]} />
+          <meshStandardMaterial {...frame} />
         </mesh>
-        {/* intact panel arm */}
-        <mesh position={[-1.4, 0, 0]}>
-          <boxGeometry args={[1.2, 0.08, 0.08]} />
-          <meshStandardMaterial color="#777" metalness={0.8} />
+        {/* intact wing */}
+        <mesh position={[-1.5, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.05, 0.05, 1.2, 4]} />
+          <meshStandardMaterial {...frame} />
         </mesh>
-        <mesh position={[-3.7, 0, 0]} rotation={[-Math.PI / 2, 0, 0.1]}>
-          <planeGeometry args={[3.6, 1.5]} />
-          <shaderMaterial vertexShader={panelVertex} fragmentShader={panelFragment} uniforms={a} side={DoubleSide} />
+        <mesh position={[-3.9, 0, 0]} rotation={[0.25, 0, 0]}>
+          <boxGeometry args={[3.6, 0.04, 1.5]} />
+          <meshStandardMaterial {...pv} />
         </mesh>
-        {/* broken arm — panel snapped and hanging askew */}
-        <mesh position={[1.2, 0, 0]} rotation={[0, 0, -0.3]}>
-          <boxGeometry args={[0.8, 0.08, 0.08]} />
-          <meshStandardMaterial color="#777" metalness={0.8} />
+        {/* snapped wing, hanging by its harness */}
+        <mesh position={[1.3, 0, 0]} rotation={[0, 0, -0.35]}>
+          <cylinderGeometry args={[0.05, 0.05, 0.8, 4]} />
+          <meshStandardMaterial {...frame} />
         </mesh>
-        <mesh position={[2.9, -1.1, 0.4]} rotation={[-1.1, 0.5, -0.7]}>
-          <planeGeometry args={[2.6, 1.5]} />
-          <shaderMaterial vertexShader={panelVertex} fragmentShader={panelFragment} uniforms={b} side={DoubleSide} />
+        <mesh position={[2.7, -1.1, 0.5]} rotation={[-1.1, 0.5, -0.8]}>
+          <boxGeometry args={[2.4, 0.04, 1.5]} />
+          <meshStandardMaterial {...pv} />
         </mesh>
         {/* dish + antenna */}
-        <mesh position={[0, 1.1, -0.6]} rotation={[-0.6, 0, 0]}>
-          <sphereGeometry args={[0.8, 16, 6, 0, Math.PI * 2, 0, 0.9]} />
-          <meshStandardMaterial color="#9a9488" metalness={0.7} roughness={0.4} side={DoubleSide} />
+        <mesh position={[0, -1.6, 0.4]} rotation={[2.4, 0, 0]}>
+          <sphereGeometry args={[0.85, 16, 6, 0, Math.PI * 2, 0, 0.9]} />
+          <meshStandardMaterial color="#b7b2a6" metalness={0.6} roughness={0.5} side={DoubleSide} />
         </mesh>
-        <mesh position={[0.4, 1.6, 0.6]} rotation={[0.2, 0, -0.4]}>
-          <cylinderGeometry args={[0.02, 0.02, 2.2, 4]} />
-          <meshStandardMaterial color="#bbb" />
+        <mesh position={[0.35, 2.3, 0.3]} rotation={[0.2, 0, -0.35]}>
+          <cylinderGeometry args={[0.02, 0.02, 2, 4]} />
+          <meshStandardMaterial {...frame} />
         </mesh>
-        <mesh position={[0.85, 2.6, 0.8]}>
-          <sphereGeometry args={[0.12, 8, 8]} />
-          <meshBasicMaterial ref={beacon} toneMapped={false} color={palette.signal} />
+        <mesh position={[0.7, 3.2, 0.5]}>
+          <sphereGeometry args={[0.07, 6, 4]} />
+          <meshBasicMaterial ref={beacon} toneMapped={false} />
         </mesh>
+      </group>
+      <group ref={field}>
+        <instancedMesh ref={debris} args={[undefined, undefined, DEBRIS]}>
+          <boxGeometry args={[1, 1, 1]} />
+          <meshStandardMaterial color="#6d6a64" metalness={0.7} roughness={0.5} />
+        </instancedMesh>
       </group>
     </group>
   );

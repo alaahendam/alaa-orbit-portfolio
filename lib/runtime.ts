@@ -25,6 +25,11 @@ export const runtime = {
     speed: 0,
     boosting: false,
     braking: false,
+    /** 0..1 main engine output (for plume + audio) */
+    thrust: 0,
+    /** signed RCS commands (-1..1) this frame: yaw, pitch, and translation brake */
+    rcsYaw: 0,
+    rcsPitch: 0,
   },
   input: {
     thrust: 0,
@@ -46,6 +51,8 @@ export const runtime = {
   intro: 0,
   /** 0..1 warp sequence through the signal gate */
   warp: 0,
+  /** 0..1 autopilot warp-travel intensity (streaks, FOV, chroma) */
+  travelWarp: 0,
   /** seconds spent above the "speed demon" threshold */
   speedDemonTime: 0,
   markers: new Map<TargetId, MarkerScreen>(),

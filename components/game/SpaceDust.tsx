@@ -1,5 +1,6 @@
 "use client";
 
+import { SharedShaderMaterial } from "@/components/game/SharedShaderMaterial";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Vector3, type ShaderMaterial } from "three";
@@ -65,12 +66,12 @@ export function SpaceDust() {
   useFrame(() => {
     if (!mat.current) return;
     mat.current.uniforms.uOrigin.value.copy(runtime.ship.position);
-    mat.current.uniforms.uSpeed.value = Math.min(runtime.ship.speed / 60, 1);
+    mat.current.uniforms.uSpeed.value = Math.min(runtime.ship.speed / 120, 1);
   });
 
   return (
     <points geometry={geometry} frustumCulled={false}>
-      <shaderMaterial
+      <SharedShaderMaterial
         ref={mat}
         vertexShader={vertex}
         fragmentShader={fragment}

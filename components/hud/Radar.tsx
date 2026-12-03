@@ -4,17 +4,35 @@ import { useRef } from "react";
 import { Vector3 } from "three";
 import type { FragmentId } from "@/data/profile";
 import { runtime } from "@/lib/runtime";
-import { TARGET_IDS, WORLD } from "@/lib/world";
+import { TARGET_IDS, WORLD, type TargetId } from "@/lib/world";
 import { useRafLoop } from "@/hooks/useRafLoop";
 import { isGateOpen, useGame } from "@/store/game";
 
 const SIZE = 168;
-const RANGE = 260;
+const RANGE = 1600;
 const rel = new Vector3();
 
 /** Heading-up radar: blips for every object, sweep line, altitude ticks. */
 export function Radar() {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const blips = useRef(new Map<TargetId, [number, number]>());
+
+  /** Click a blip to make it the autopilot destination. */
+  const onPick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    let best: TargetId | null = null;
+    let bestD = 14;
+    blips.current.forEach(([bx, by], id) => {
+      const d = Math.hypot(bx - x, by - y);
+      if (d < bestD) {
+        bestD = d;
+        best = id;
+      }
+    });
+    if (best) useGame.getState().setSelectedTarget(best);
+  };
 
   useRafLoop((_, time) => {
     const c = canvas.current;
@@ -81,6 +99,14 @@ export function Radar() {
       }
       const px = cx + x * r;
       const py = cy + y * r;
+      blips.current.set(id, [px, py]);
+      if (id === useGame.getState().selectedTarget) {
+        ctx.strokeStyle = "#e9e3d3";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(px, py, 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       const isDecoded = id !== "gate" && decoded.includes(id as FragmentId);
       const known = discovered.includes(id);
       const color =
@@ -120,7 +146,14 @@ export function Radar() {
 
   return (
     <div className="frame bg-ink/60 p-1.5 backdrop-blur-sm">
-      <canvas ref={canvas} style={{ width: SIZE, height: SIZE }} role="img" aria-label="Radar showing nearby objects" />
+      <canvas
+        ref={canvas}
+        onClick={onPick}
+        className="pointer-events-auto cursor-crosshair"
+        style={{ width: SIZE, height: SIZE }}
+        role="img"
+        aria-label="Radar showing nearby objects. Click a blip to set it as the autopilot destination."
+      />
       <p className="mt-1 flex justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-dust">
         <span>Radar</span>
         <span>{RANGE} km</span>

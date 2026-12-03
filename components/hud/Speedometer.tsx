@@ -4,6 +4,8 @@ import { useRef } from "react";
 import { runtime } from "@/lib/runtime";
 import { useRafLoop } from "@/hooks/useRafLoop";
 import { useGame } from "@/store/game";
+import { BOOST_SPEED } from "@/lib/flight";
+import { travel } from "@/lib/autopilot";
 
 /** Speed readout + boost bar + flight state. */
 export function Speedometer() {
@@ -13,14 +15,24 @@ export function Speedometer() {
 
   useRafLoop(() => {
     const s = runtime.ship;
-    if (value.current) value.current.textContent = String(Math.round(s.speed * 10)).padStart(4, "0");
+    if (value.current) value.current.textContent = String(Math.min(Math.round(s.speed * 10), 99999)).padStart(4, "0");
     if (bar.current) {
-      bar.current.style.width = `${Math.min(s.speed / 95, 1) * 100}%`;
+      bar.current.style.width = `${Math.min(s.speed / BOOST_SPEED, 1) * 100}%`;
       bar.current.style.background = s.boosting ? "var(--holo)" : "var(--signal)";
     }
     if (state.current) {
-      const travel = useGame.getState().travelTarget;
-      state.current.textContent = travel ? "autopilot" : s.boosting ? "boost" : s.braking ? "brake" : s.speed < 0.5 ? "drift" : "cruise";
+      const engaged = useGame.getState().travelTarget;
+      state.current.textContent = engaged
+        ? travel.phase === "warp"
+          ? "warp"
+          : "autopilot"
+        : s.boosting
+          ? "boost"
+          : s.braking
+            ? "brake"
+            : s.speed < 0.5
+              ? "drift"
+              : "cruise";
     }
   });
 

@@ -13,6 +13,7 @@ uniform float uStrength;
 uniform float uAspect;
 uniform float uWarp;
 uniform float uTime;
+uniform float uRing; // 1 = add a cheap photon ring (low tier); 0 = the ray march draws the real one
 
 void mainUv(inout vec2 uv){
   // local lensing
@@ -47,7 +48,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   vec2 d = uv - uCenter;
   d.x *= uAspect;
   float r = length(d);
-  float ring = exp(-pow((r - uRadius * 1.25) / (uRadius * 0.08 + 0.0001), 2.0)) * uStrength * 0.5;
+  float ring = exp(-pow((r - uRadius * 1.25) / (uRadius * 0.08 + 0.0001), 2.0)) * uStrength * 0.5 * uRing;
   col += vec3(1.0, 0.62, 0.3) * ring;
   // warp: warm the image, then white-out at the very end
   col = mix(col, col * vec3(1.3, 0.9, 0.65), uWarp * 0.5);
@@ -67,6 +68,7 @@ export class LensingEffect extends Effect {
         ["uAspect", new Uniform(1)],
         ["uWarp", new Uniform(0)],
         ["uTime", new Uniform(0)],
+        ["uRing", new Uniform(1)],
       ]),
     });
   }

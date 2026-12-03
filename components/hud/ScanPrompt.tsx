@@ -15,13 +15,15 @@ export function ScanPrompt() {
   const decoded = useGame((s) => (s.scanTarget ? s.decoded.includes(s.scanTarget as FragmentId) : false));
   const activePanel = useGame((s) => s.activePanel);
   const touch = useGame((s) => s.touch);
+  // the arrival shot plays out before the prompt appears
+  const busy = useGame((s) => s.cinematic || (s.travelTarget !== null && s.travelTarget !== s.scanTarget));
   const ring = useRef<SVGCircleElement>(null);
 
   useRafLoop(() => {
     if (ring.current) ring.current.style.strokeDashoffset = String(C * (1 - runtime.scan.progress));
   }, target !== null);
 
-  if (!target || target === activePanel) return null;
+  if (!target || target === activePanel || busy) return null;
   const fragment = fragments.find((f) => f.id === target);
   const name = fragment?.codename;
 
