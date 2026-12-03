@@ -114,7 +114,7 @@ export function Ship() {
       if (target && travel.phase) {
         travel.t += dt;
         // manual input cancels — except mid-warp, which is committed
-        if (manual && !game.touch && travel.phase !== "warp") {
+        if (manual && travel.phase !== "warp") {
           game.setTravelTarget(null);
         } else if (travel.phase === "align") {
           aimAt(travel.to);
