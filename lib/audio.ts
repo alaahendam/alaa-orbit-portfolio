@@ -12,6 +12,7 @@ interface Engine {
   humGain: GainNode;
   humOsc: OscillatorNode;
   humFilter: BiquadFilterNode;
+  masterFilter: BiquadFilterNode;
 }
 
 let engine: Engine | null = null;
@@ -35,7 +36,10 @@ function create(): Engine | null {
   const ctx = new Ctor();
   const master = ctx.createGain();
   master.gain.value = 0;
-  master.connect(ctx.destination);
+  const masterFilter = ctx.createBiquadFilter();
+  masterFilter.type = "lowpass";
+  masterFilter.frequency.value = 18000;
+  master.connect(masterFilter).connect(ctx.destination);
 
   // radio static: looping noise through a band-pass, level follows signal corruption
   const noise = ctx.createBufferSource();
@@ -62,7 +66,7 @@ function create(): Engine | null {
   humOsc.connect(humFilter).connect(humGain).connect(master);
   humOsc.start();
 
-  return { ctx, master, staticGain, humGain, humOsc, humFilter };
+  return { ctx, master, staticGain, humGain, humOsc, humFilter, masterFilter };
 }
 
 export function setAudioEnabled(on: boolean): void {
@@ -73,6 +77,19 @@ export function setAudioEnabled(on: boolean): void {
   engine.master.gain.setTargetAtTime(on ? 0.6 : 0, engine.ctx.currentTime, 0.15);
 }
 
+let dilation = 0;
+
+/**
+ * Time dilation at the event horizon: everything slows, drops in pitch and
+ * goes muffled (0 = normal, 1 = frozen at the horizon).
+ */
+export function setTimeDilation(w: number): void {
+  dilation = w;
+  if (!engine || !enabled) return;
+  const t = engine.ctx.currentTime;
+  engine.masterFilter.frequency.setTargetAtTime(18000 * Math.pow(1 - w, 3) + 120, t, 0.2);
+}
+
 /** Called every frame from the HUD loop with the current game state. */
 export function updateAudio(signal: number, speed: number, boosting: boolean): void {
   if (!engine || !enabled) return;
@@ -81,7 +98,7 @@ export function updateAudio(signal: number, speed: number, boosting: boolean): v
   engine.staticGain.gain.setTargetAtTime(0.012 + (1 - signal) * 0.07, t, 0.3);
   const s = Math.min(speed / 210, 1);
   engine.humGain.gain.setTargetAtTime(0.02 + s * 0.06, t, 0.1);
-  engine.humOsc.frequency.setTargetAtTime(42 + s * 50 + (boosting ? 18 : 0), t, 0.15);
+  engine.humOsc.frequency.setTargetAtTime((42 + s * 50 + (boosting ? 18 : 0)) * (1 - dilation * 0.6), t, 0.15);
   engine.humFilter.frequency.setTargetAtTime(160 + s * 700, t, 0.15);
 }
 

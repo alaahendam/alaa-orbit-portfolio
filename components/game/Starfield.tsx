@@ -1,5 +1,6 @@
 "use client";
 
+import { SharedShaderMaterial } from "@/components/game/SharedShaderMaterial";
 import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Vector3, type Group, type ShaderMaterial } from "three";
@@ -97,7 +98,7 @@ export function Starfield() {
   return (
     <group ref={group}>
       <points geometry={geometry} frustumCulled={false} renderOrder={-9}>
-        <shaderMaterial
+        <SharedShaderMaterial
           ref={mat}
           vertexShader={starsVertex}
           fragmentShader={starsFragment}

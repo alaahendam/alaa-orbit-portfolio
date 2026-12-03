@@ -1,5 +1,6 @@
 "use client";
 
+import { SharedShaderMaterial } from "@/components/game/SharedShaderMaterial";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { DoubleSide, Euler, Object3D, Vector3, type Group, type InstancedMesh } from "three";
@@ -146,13 +147,13 @@ export function PortProHarbor() {
       <group ref={planet}>
         <mesh>
           <sphereGeometry args={[R, 128, 96]} />
-          <shaderMaterial vertexShader={planetVertex} fragmentShader={harborFragment} uniforms={surface} />
+          <SharedShaderMaterial vertexShader={planetVertex} fragmentShader={harborFragment} uniforms={surface} />
         </mesh>
       </group>
       <Atmosphere radius={R} thickness={0.045} color="#5d8ad6" density={0.9} />
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[RING_IN, RING_OUT, 256, 1]} />
-        <shaderMaterial
+        <SharedShaderMaterial
           vertexShader={ringVertex}
           fragmentShader={ringFragment}
           uniforms={ring}

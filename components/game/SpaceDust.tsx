@@ -1,5 +1,6 @@
 "use client";
 
+import { SharedShaderMaterial } from "@/components/game/SharedShaderMaterial";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Vector3, type ShaderMaterial } from "three";
@@ -70,7 +71,7 @@ export function SpaceDust() {
 
   return (
     <points geometry={geometry} frustumCulled={false}>
-      <shaderMaterial
+      <SharedShaderMaterial
         ref={mat}
         vertexShader={vertex}
         fragmentShader={fragment}

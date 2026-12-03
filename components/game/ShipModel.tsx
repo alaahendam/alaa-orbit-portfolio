@@ -1,5 +1,6 @@
 "use client";
 
+import { SharedShaderMaterial } from "@/components/game/SharedShaderMaterial";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -174,7 +175,7 @@ export function ShipModel() {
             <group position={[0, 0, 1.4]} ref={(el) => void (plumes.current[i] = el)}>
               <mesh position={[0, 0, 1.1]} rotation={[Math.PI / 2, 0, 0]}>
                 <coneGeometry args={[0.28, 2.2, 14, 1, true]} />
-                <shaderMaterial
+                <SharedShaderMaterial
                   vertexShader={plumeVertex}
                   fragmentShader={plumeFragment}
                   uniforms={plumeUniforms[i]}

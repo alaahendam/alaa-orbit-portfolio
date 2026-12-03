@@ -110,9 +110,14 @@ export function Ship() {
       if (boost && thrust === 0) thrust = 1;
     }
     if (game.phase === "warp") {
+      // the crossing: engines off, the ship swings its nose onto the hole
       thrust = 0;
-      yawIn = 0;
-      pitchIn = 0;
+      desired.set(...WORLD.gate.position).sub(s.position);
+      const dist = Math.max(desired.length(), 0.001);
+      const targetYaw = Math.atan2(-desired.x, -desired.z);
+      const targetPitch = Math.asin(MathUtils.clamp(desired.y / dist, -1, 1));
+      yawIn = MathUtils.clamp(wrapAngle(targetYaw - s.yaw) * 1.6, -1, 1);
+      pitchIn = MathUtils.clamp((targetPitch - s.pitch) * 1.6, -1, 1);
     }
 
     // ── rotation (weighted, smoothed angular velocity) ──
@@ -147,7 +152,10 @@ export function Ship() {
     // warp: the ship is caught at the horizon — it slows to a crawl while
     // space bends around it (the lensing effect does the heavy lifting)
     if (game.phase === "warp") {
-      s.velocity.multiplyScalar(Math.exp(-2.5 * dt));
+      bodyPos.set(...WORLD.gate.position);
+      toBody.copy(bodyPos).sub(s.position).normalize();
+      // bleed off speed, then creep inward ever more slowly (time dilation)
+      s.velocity.multiplyScalar(Math.exp(-2 * dt)).addScaledVector(toBody, dt * 8 * (1 - runtime.warp));
     }
 
     s.position.addScaledVector(s.velocity, dt);

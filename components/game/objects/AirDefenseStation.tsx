@@ -1,5 +1,6 @@
 "use client";
 
+import { SharedShaderMaterial } from "@/components/game/SharedShaderMaterial";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { DoubleSide, Object3D, Quaternion, Vector3, type Group, type InstancedMesh } from "three";
@@ -100,7 +101,7 @@ export function AirDefenseStation() {
       <group ref={moon}>
         <mesh>
           <sphereGeometry args={[R, 128, 96]} />
-          <shaderMaterial vertexShader={planetVertex} fragmentShader={moonFragment} uniforms={uniforms} />
+          <SharedShaderMaterial vertexShader={planetVertex} fragmentShader={moonFragment} uniforms={uniforms} />
         </mesh>
         {/* armored equatorial band: hexagonal cross-section ring + bulwark blocks */}
         <mesh rotation={[Math.PI / 2, 0, 0]}>

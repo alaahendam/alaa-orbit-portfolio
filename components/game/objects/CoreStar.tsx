@@ -1,5 +1,6 @@
 "use client";
 
+import { SharedShaderMaterial } from "@/components/game/SharedShaderMaterial";
 import { useMemo } from "react";
 import { Billboard } from "@react-three/drei";
 import { AdditiveBlending } from "three";
@@ -27,12 +28,12 @@ export function CoreStar() {
     <group position={WORLD.education.position}>
       <mesh>
         <sphereGeometry args={[STAR_RADIUS, 96, 64]} />
-        <shaderMaterial vertexShader={planetVertex} fragmentShader={starFragment} uniforms={surface} />
+        <SharedShaderMaterial vertexShader={planetVertex} fragmentShader={starFragment} uniforms={surface} />
       </mesh>
       <Billboard>
         <mesh renderOrder={1}>
           <planeGeometry args={[CORONA_HALF * 2, CORONA_HALF * 2]} />
-          <shaderMaterial
+          <SharedShaderMaterial
             vertexShader={surfaceVertex}
             fragmentShader={coronaFragment}
             uniforms={corona}

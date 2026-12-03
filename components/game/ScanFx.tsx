@@ -1,5 +1,6 @@
 "use client";
 
+import { SharedShaderMaterial } from "@/components/game/SharedShaderMaterial";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, Color, Quaternion, Vector3, type Group, type Mesh } from "three";
@@ -58,7 +59,7 @@ export function ScanFx() {
       <group ref={ring} visible={false}>
         <mesh>
           <planeGeometry args={[1, 1]} />
-          <shaderMaterial
+          <SharedShaderMaterial
             vertexShader={surfaceVertex}
             fragmentShader={scanRingFragment}
             uniforms={ringU}
@@ -71,7 +72,7 @@ export function ScanFx() {
       </group>
       <mesh ref={beam} visible={false}>
         <cylinderGeometry args={[0.05, 0.12, 1, 8, 1, true]} />
-        <shaderMaterial
+        <SharedShaderMaterial
           vertexShader={beamVertex}
           fragmentShader={beamFragment}
           uniforms={beamU}

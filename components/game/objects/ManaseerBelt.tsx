@@ -1,5 +1,6 @@
 "use client";
 
+import { SharedShaderMaterial } from "@/components/game/SharedShaderMaterial";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
@@ -167,7 +168,7 @@ export function ManaseerBelt() {
         {LINKS.map((_, k) => (
           <mesh key={k} ref={(el) => void (links.current[k] = el)}>
             <cylinderGeometry args={[0.05, 0.05, 1, 5, 1, true]} />
-            <shaderMaterial
+            <SharedShaderMaterial
               vertexShader={beamVertex}
               fragmentShader={beamFragment}
               uniforms={beam}

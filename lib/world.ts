@@ -51,7 +51,9 @@ export const WORLD: Record<TargetId, WorldBody> = {
   adfinis: body("adfinis", [-560, 34, 640], 36, { scan: 140 }),
   skills: body("skills", [960, 200, 740], 200, { solid: false, scan: 230, discover: 1400 }),
   certifications: body("certifications", [140, -150, 980], 9, { scan: 60, discover: 500 }),
-  gate: body("gate", [0, 140, -1750], 40, { solid: false, scan: 128, discover: 4000 }),
+  // the crossing starts at ~8 r_s, outside the accretion disk, so the hole and
+  // its lensed disk fill the frame while the ship creeps in
+  gate: body("gate", [0, 140, -1750], 40, { solid: false, scan: 320, discover: 4000 }),
 };
 
 export const TARGET_IDS = Object.keys(WORLD) as TargetId[];

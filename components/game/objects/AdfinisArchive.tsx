@@ -1,5 +1,6 @@
 "use client";
 
+import { SharedShaderMaterial } from "@/components/game/SharedShaderMaterial";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { OctahedronGeometry, Quaternion, Vector3, type Group } from "three";
@@ -70,7 +71,7 @@ export function AdfinisArchive() {
       <group ref={world}>
         <mesh>
           <sphereGeometry args={[R, 128, 96]} />
-          <shaderMaterial vertexShader={planetVertex} fragmentShader={iceFragment} uniforms={uniforms} />
+          <SharedShaderMaterial vertexShader={planetVertex} fragmentShader={iceFragment} uniforms={uniforms} />
         </mesh>
         {spires.map((s, i) => (
           <mesh key={i} geometry={shard} position={s.position} quaternion={s.quaternion} scale={s.scale}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { SharedShaderMaterial } from "@/components/game/SharedShaderMaterial";
 import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Billboard, Text } from "@react-three/drei";
@@ -186,7 +187,7 @@ export function SkillNebula() {
   return (
     <group position={WORLD.skills.position} scale={NEB_SCALE}>
       <instancedMesh ref={clouds} args={[cloudGeo, undefined, count]} frustumCulled={false}>
-        <shaderMaterial
+        <SharedShaderMaterial
           vertexShader={nebulaVertex}
           fragmentShader={nebulaFragment}
           uniforms={cloudUniforms}

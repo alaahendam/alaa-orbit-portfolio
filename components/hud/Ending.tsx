@@ -7,6 +7,7 @@ import { ContactLinks } from "@/components/ContactLinks";
 import { GlitchText } from "@/components/hud/GlitchText";
 import { profile } from "@/data/profile";
 import { resetShip, runtime } from "@/lib/runtime";
+import { setTimeDilation } from "@/lib/audio";
 import { useRafLoop } from "@/hooks/useRafLoop";
 import { TOTAL_FRAGMENTS, useGame } from "@/store/game";
 
@@ -19,7 +20,11 @@ export function Ending() {
   const heading = useRef<HTMLHeadingElement>(null);
 
   useRafLoop(() => {
-    if (flash.current) flash.current.style.opacity = String(Math.pow(runtime.warp, 3));
+    if (flash.current) {
+      // hold the white-out back for the final quarter: the build-up stays dark
+      const k = Math.min(Math.max((runtime.warp - 0.78) / 0.22, 0), 1);
+      flash.current.style.opacity = String(k * k);
+    }
   }, phase === "warp");
 
   useEffect(() => {
@@ -28,6 +33,7 @@ export function Ending() {
 
   const keepExploring = () => {
     resetShip();
+    setTimeDilation(0);
     runtime.intro = 0;
     useGame.getState().setPhase("reveal");
   };

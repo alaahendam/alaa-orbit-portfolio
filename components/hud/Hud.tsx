@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { DataPanel } from "@/components/hud/DataPanel";
 import { ScanPrompt } from "@/components/hud/ScanPrompt";
 import { TopBar } from "@/components/hud/TopBar";
@@ -15,6 +15,7 @@ import { Ending } from "@/components/hud/Ending";
 import { BootSequence } from "@/components/hud/BootSequence";
 import { MobileDock } from "@/components/hud/MobileDock";
 import { TitleCard } from "@/components/hud/TitleCard";
+import { TimeDilation } from "@/components/hud/TimeDilation";
 import { useHudKeys } from "@/hooks/useHudKeys";
 import { useRafLoop } from "@/hooks/useRafLoop";
 import { runtime } from "@/lib/runtime";
@@ -44,12 +45,32 @@ export function Hud() {
     updateAudio(g.decoded.length / TOTAL_FRAGMENTS, runtime.ship.speed, runtime.ship.boosting);
   }, !muted);
 
+  // event horizon: the instruments shear, smear and lose colour as time dilates
+  const instruments = useRef<HTMLDivElement>(null);
+  const reduced = useGame((s) => s.reducedMotion);
+  useRafLoop((_, time) => {
+    const el = instruments.current;
+    if (!el) return;
+    const w = runtime.warp;
+    if (w <= 0) {
+      el.style.filter = "";
+      el.style.transform = "";
+      return;
+    }
+    const wobble = reduced ? 0 : Math.sin(time * (2 - w * 1.6)) * w * 2.5;
+    el.style.filter = `blur(${(w * w * 3).toFixed(2)}px) saturate(${(1 - w * 0.7).toFixed(2)})`;
+    el.style.transform = `skewX(${wobble.toFixed(2)}deg) scale(${(1 + w * 0.03).toFixed(3)})`;
+    el.style.opacity = String(1 - Math.max(0, w - 0.7) * 3);
+  }, phase === "warp");
+
   const playing = phase === "playing";
+  const flying = playing || phase === "warp";
   return (
     <div className="pointer-events-none fixed inset-0 z-10 select-none">
       <TopBar />
-      {playing && (
-        <>
+      {phase === "warp" && <TimeDilation />}
+      {flying && (
+        <div ref={instruments} className="fixed inset-0 origin-center">
           <TargetMarkers />
           {touch ? (
             <MobileDock />
@@ -66,8 +87,8 @@ export function Hud() {
               </div>
             </>
           )}
-          <ScanPrompt />
-        </>
+          {playing && <ScanPrompt />}
+        </div>
       )}
       <DataPanel />
       <Toasts />

@@ -51,9 +51,15 @@ export function Effects() {
     lensing.uniform<Vector2>("uCenter").value.set(cx, cy);
     lensing.uniform<number>("uRadius").value = radius;
     lensing.uniform<number>("uAspect").value = aspect;
-    const base = open ? 0.9 : 0.6;
-    lensing.uniform<number>("uStrength").value = behind || radius > 3 ? 0 : base + runtime.warp * 1.6;
-    lensing.uniform<number>("uWarp").value = reduced ? 0 : runtime.warp;
+    // with the ray-marched hole (medium/high) the post lens only bends the
+    // background starfield, gently; on low it also fakes the photon ring
+    const raymarched = useGame.getState().quality !== "low";
+    const base = raymarched ? 0.45 : open ? 0.9 : 0.6;
+    lensing.uniform<number>("uStrength").value = behind || radius > 3 ? 0 : base + runtime.warp * 1.2;
+    lensing.uniform<number>("uRing").value = raymarched ? 0 : 1;
+    // the frame-dragging swirl is centred on the hole: never spin around a
+    // point behind the camera
+    lensing.uniform<number>("uWarp").value = reduced || behind ? 0 : runtime.warp;
     lensing.uniform<number>("uTime").value = clock.elapsedTime;
 
     // ── eye adaptation: stop down when the star dominates the view ──
@@ -72,7 +78,7 @@ export function Effects() {
     // ── chromatic aberration only on boost / warp ──
     if (ca.current) {
       const boost = runtime.ship.boosting ? Math.min(runtime.ship.speed / 180, 1) : 0;
-      const k = reduced ? 0 : boost * 0.0016 + runtime.warp * 0.008 + runtime.travelWarp * 0.003;
+      const k = reduced ? 0 : boost * 0.0016 + runtime.warp * 0.004 + runtime.travelWarp * 0.003;
       caOffset.set(k, k * 0.5);
       ca.current.offset.copy(caOffset);
     }

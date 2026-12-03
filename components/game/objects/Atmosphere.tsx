@@ -1,5 +1,6 @@
 "use client";
 
+import { SharedShaderMaterial } from "@/components/game/SharedShaderMaterial";
 import { useMemo } from "react";
 import { AdditiveBlending, Color } from "three";
 import { atmosphereFragment, atmosphereVertex } from "@/shaders/atmosphere";
@@ -22,7 +23,7 @@ export function Atmosphere({ radius, thickness = 0.05, color, density = 1 }: Atm
   return (
     <mesh scale={radius * (1 + thickness)}>
       <sphereGeometry args={[1, 64, 48]} />
-      <shaderMaterial
+      <SharedShaderMaterial
         vertexShader={atmosphereVertex}
         fragmentShader={atmosphereFragment}
         uniforms={uniforms}

@@ -1,5 +1,6 @@
 "use client";
 
+import { SharedShaderMaterial } from "@/components/game/SharedShaderMaterial";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Billboard, Text } from "@react-three/drei";
@@ -72,7 +73,7 @@ function HoloTag({ id, title, index }: { id: TargetId; title: string; index: num
       <Billboard>
         <mesh>
           <planeGeometry args={[W, H, 1, 24]} />
-          <shaderMaterial
+          <SharedShaderMaterial
             vertexShader={hologramVertex}
             fragmentShader={hologramFragment}
             uniforms={uniforms}
