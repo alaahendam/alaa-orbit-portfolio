@@ -2,22 +2,22 @@
 
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Trail } from "@react-three/drei";
-import { MathUtils, Vector3, type Group, type Mesh, type MeshBasicMaterial } from "three";
+import { MathUtils, Vector3, type Group } from "three";
 import { runtime } from "@/lib/runtime";
 import { EASTER_EGG, GATE_HORIZON, WORLD, WORLD_BOUNDARY, type TargetId } from "@/lib/world";
-import { palette } from "@/lib/palette";
 import { ACCEL, BOOST_ACCEL, BOOST_SPEED, MAX_SPEED } from "@/lib/flight";
 import { useGame } from "@/store/game";
+import { ShipModel } from "@/components/game/ShipModel";
 
 // ── tuning ──────────────────────────────────────────────────────────────────
-const YAW_RATE = 1.7;
-const PITCH_RATE = 1.25;
+const YAW_RATE = 1.35;
+const PITCH_RATE = 1.0;
 const PITCH_LIMIT = 1.2;
-const COAST_DRAG = 0.35; // inertia: forward velocity bleeds off slowly
-const GRIP = 2.8; // lateral velocity is killed quickly → turns feel planted
-const BRAKE_DRAG = 3.6;
-const SHIP_RADIUS = 1.4;
+const ANGULAR_RESPONSE = 4; // lower = heavier, more inertial rotation
+const COAST_DRAG = 0.3; // inertia: forward velocity bleeds off slowly
+const GRIP = 2.4; // lateral velocity is killed quickly → turns feel planted
+const BRAKE_DRAG = 3.2;
+const SHIP_RADIUS = 2.5;
 
 // preallocated scratch (no per-frame allocations)
 const fwd = new Vector3();
@@ -64,11 +64,9 @@ function autopilot(
 
 const ap = { yaw: 0, pitch: 0, thrust: 0, brake: false, arrived: false };
 
+/** Flight model + the scout craft. Physics write into runtime.ship. */
 export function Ship() {
   const group = useRef<Group>(null);
-  const body = useRef<Group>(null);
-  const engine = useRef<Mesh>(null);
-  const engineMat = useRef<MeshBasicMaterial>(null);
   const angVel = useRef({ yaw: 0, pitch: 0 });
 
   useFrame((_, rawDt) => {
@@ -117,15 +115,20 @@ export function Ship() {
       pitchIn = 0;
     }
 
-    // ── rotation (smoothed angular velocity) ──
-    const k = 1 - Math.exp(-6 * dt);
-    angVel.current.yaw += (MathUtils.clamp(yawIn, -1, 1) * YAW_RATE - angVel.current.yaw) * k;
-    angVel.current.pitch += (MathUtils.clamp(pitchIn, -1, 1) * PITCH_RATE - angVel.current.pitch) * k;
+    // ── rotation (weighted, smoothed angular velocity) ──
+    const k = 1 - Math.exp(-ANGULAR_RESPONSE * dt);
+    const yawCmd = MathUtils.clamp(yawIn, -1, 1);
+    const pitchCmd = MathUtils.clamp(pitchIn, -1, 1);
+    angVel.current.yaw += (yawCmd * YAW_RATE - angVel.current.yaw) * k;
+    angVel.current.pitch += (pitchCmd * PITCH_RATE - angVel.current.pitch) * k;
     s.yaw += angVel.current.yaw * dt;
     s.pitch = MathUtils.clamp(s.pitch + angVel.current.pitch * dt, -PITCH_LIMIT, PITCH_LIMIT);
+    // RCS fire to start AND stop a rotation: command minus current rate
+    s.rcsYaw = MathUtils.clamp((yawCmd * YAW_RATE - angVel.current.yaw) * 2, -1, 1);
+    s.rcsPitch = MathUtils.clamp((pitchCmd * PITCH_RATE - angVel.current.pitch) * 2, -1, 1);
     // visual bank into turns
-    const targetRoll = angVel.current.yaw * 0.42;
-    s.roll += (targetRoll - s.roll) * (1 - Math.exp(-5 * dt));
+    const targetRoll = angVel.current.yaw * 0.38;
+    s.roll += (targetRoll - s.roll) * (1 - Math.exp(-3.5 * dt));
     forwardFrom(s.yaw, s.pitch, fwd);
     s.forward.copy(fwd);
 
@@ -178,6 +181,7 @@ export function Ship() {
     s.speed = s.velocity.length();
     s.boosting = boost && thrust > 0;
     s.braking = brake;
+    s.thrust = Math.max(0, thrust) * (s.speed < BOOST_SPEED * 1.05 ? 1 : 0.6);
 
     // ── apply to scene graph ──
     if (group.current) {
@@ -185,75 +189,11 @@ export function Ship() {
       group.current.rotation.set(s.pitch, s.yaw, s.roll, "YXZ");
       group.current.visible = game.phase !== "ending";
     }
-    if (body.current) {
-      // idle bob for life when drifting
-      body.current.position.y = Math.sin(runtime.time * 1.6) * 0.06;
-    }
-    const heat = Math.max(Math.abs(thrust), s.speed / BOOST_SPEED) * (s.boosting ? 1.6 : 1);
-    if (engine.current) engine.current.scale.setScalar(0.35 + heat * 0.35);
-    if (engineMat.current) engineMat.current.color.setRGB(1 + heat * 2.2, 0.4 + heat * 0.8, 0.12 + heat * 0.2);
   });
 
   return (
     <group ref={group}>
-      <group ref={body}>
-        {/* hull: faceted dart */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -0.4]}>
-          <coneGeometry args={[0.62, 3.4, 6]} />
-          <meshStandardMaterial color="#5a606b" metalness={0.7} roughness={0.38} flatShading />
-        </mesh>
-        {/* rear block */}
-        <mesh position={[0, 0, 1.45]}>
-          <boxGeometry args={[1.05, 0.55, 0.7]} />
-          <meshStandardMaterial color="#1b1e24" metalness={0.6} roughness={0.5} flatShading />
-        </mesh>
-        {/* dorsal fin */}
-        <mesh position={[0, 0.48, 0.9]} rotation={[0.35, 0, 0]}>
-          <boxGeometry args={[0.06, 0.6, 1.1]} />
-          <meshStandardMaterial color={palette.steel} metalness={0.7} roughness={0.4} />
-        </mesh>
-        {/* swept wings with slight anhedral */}
-        {[-1, 1].map((side) => (
-          <group key={side} position={[side * 1.05, -0.05, 0.75]} rotation={[0, side * 0.42, side * -0.1]}>
-            <mesh>
-              <boxGeometry args={[1.9, 0.05, 0.85]} />
-              <meshStandardMaterial color="#4a4f58" metalness={0.65} roughness={0.42} flatShading />
-            </mesh>
-            {/* amber accent stripe */}
-            <mesh position={[side * 0.2, 0.031, 0.15]}>
-              <boxGeometry args={[1.2, 0.01, 0.08]} />
-              <meshBasicMaterial color={[2.2, 0.9, 0.25]} toneMapped={false} />
-            </mesh>
-            {/* wingtip nav light */}
-            <mesh position={[side * 0.95, 0, 0.3]}>
-              <sphereGeometry args={[0.07, 8, 8]} />
-              <meshBasicMaterial color={side < 0 ? [3, 0.9, 0.2] : [0.4, 2.6, 3]} toneMapped={false} />
-            </mesh>
-          </group>
-        ))}
-        {/* cockpit glass */}
-        <mesh position={[0, 0.28, -0.35]} scale={[0.32, 0.18, 0.75]}>
-          <sphereGeometry args={[1, 16, 12]} />
-          <meshStandardMaterial
-            color="#0b2a30"
-            emissive={palette.holo}
-            emissiveIntensity={0.35}
-            metalness={0.9}
-            roughness={0.15}
-          />
-        </mesh>
-        {/* engine nozzle */}
-        <mesh position={[0, 0, 1.85]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.32, 0.4, 0.3, 10, 1, true]} />
-          <meshStandardMaterial color="#111317" metalness={0.8} roughness={0.3} side={2} />
-        </mesh>
-        <Trail width={1.1} length={9} color={palette.signal} attenuation={(t) => t * t} decay={1.4}>
-          <mesh ref={engine} position={[0, 0, 2]}>
-            <sphereGeometry args={[0.28, 12, 12]} />
-            <meshBasicMaterial ref={engineMat} color={[3, 1.2, 0.3]} toneMapped={false} />
-          </mesh>
-        </Trail>
-      </group>
+      <ShipModel />
     </group>
   );
 }

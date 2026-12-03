@@ -25,6 +25,11 @@ export const runtime = {
     speed: 0,
     boosting: false,
     braking: false,
+    /** 0..1 main engine output (for plume + audio) */
+    thrust: 0,
+    /** signed RCS commands (-1..1) this frame: yaw, pitch, and translation brake */
+    rcsYaw: 0,
+    rcsPitch: 0,
   },
   input: {
     thrust: 0,
