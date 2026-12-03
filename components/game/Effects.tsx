@@ -62,8 +62,8 @@ export function Effects() {
     const dist = Math.max(tmp.length(), 1);
     const facing = Math.max(0, camFwd.dot(tmp.divideScalar(dist)));
     const angular = Math.min(STAR_RADIUS / dist, 1); // ~angular radius
-    const glare = Math.pow(facing, 6) * MathUtils.clamp(angular * 6, 0.15, 1);
-    const target = 1.15 - glare * 0.55;
+    const glare = Math.pow(facing, 6) * MathUtils.clamp(angular * 5, 0.2, 1);
+    const target = 1.15 - glare * 0.7;
     // eyes adapt faster to brightness than to darkness
     const rate = target < adapted.current ? 2.2 : 0.8;
     adapted.current += (target - adapted.current) * (1 - Math.exp(-rate * Math.min(dt, 0.1)));
