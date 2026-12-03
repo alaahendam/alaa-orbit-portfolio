@@ -12,14 +12,18 @@ const distances = new Map<TargetId, number>();
 
 /**
  * Targeting brackets over every object, plus an edge arrow pointing at the
- * nearest undecoded fragment so nobody gets lost. Click/tap a marker to
- * engage autopilot.
+ * nearest undecoded fragment so nobody gets lost. Click a marker to select it
+ * as the autopilot destination (F engages); a tap on touch engages directly.
  */
 export function TargetMarkers() {
   const decoded = useGame((s) => s.decoded);
   const discovered = useGame((s) => s.discovered);
   const travel = useGame((s) => s.travelTarget);
-  const setTravel = useGame((s) => s.setTravelTarget);
+  const selected = useGame((s) => s.selectedTarget);
+  const touch = useGame((s) => s.touch);
+  const setTravelTarget = useGame((s) => s.setTravelTarget);
+  const setSelected = useGame((s) => s.setSelectedTarget);
+  const setTravel = (id: TargetId) => (touch ? setTravelTarget(id) : setSelected(id));
   const gateOpen = isGateOpen(decoded.length);
   const els = useRef(new Map<TargetId, HTMLButtonElement>());
   const dists = useRef(new Map<TargetId, HTMLSpanElement>());
@@ -89,7 +93,7 @@ export function TargetMarkers() {
             className={`group absolute left-0 top-0 flex flex-col items-center opacity-0 transition-opacity duration-200 ${color}`}
           >
             <span
-              className={`relative block h-9 w-9 ${travel === id ? "animate-pulse" : ""}`}
+              className={`relative block h-9 w-9 ${travel === id ? "animate-pulse" : ""} ${selected === id ? "scale-125 outline outline-1 outline-offset-4 outline-current/40" : ""}`}
               style={{
                 background:
                   "linear-gradient(currentColor,currentColor) top left/10px 1px no-repeat, linear-gradient(currentColor,currentColor) top left/1px 10px no-repeat, linear-gradient(currentColor,currentColor) top right/10px 1px no-repeat, linear-gradient(currentColor,currentColor) top right/1px 10px no-repeat, linear-gradient(currentColor,currentColor) bottom left/10px 1px no-repeat, linear-gradient(currentColor,currentColor) bottom left/1px 10px no-repeat, linear-gradient(currentColor,currentColor) bottom right/10px 1px no-repeat, linear-gradient(currentColor,currentColor) bottom right/1px 10px no-repeat",
@@ -105,7 +109,7 @@ export function TargetMarkers() {
               className="font-mono text-[10px] text-dust"
             />
             <span className="mt-0.5 hidden font-mono text-[9px] uppercase tracking-[0.2em] text-dust group-hover:block">
-              click to autopilot
+              {selected === id ? "press F to engage" : "click to select"}
             </span>
           </button>
         );

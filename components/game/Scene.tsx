@@ -3,6 +3,7 @@
 import { Skybox } from "@/components/game/Skybox";
 import { Starfield } from "@/components/game/Starfield";
 import { SpaceDust } from "@/components/game/SpaceDust";
+import { WarpStreaks } from "@/components/game/WarpStreaks";
 import { Effects } from "@/components/game/Effects";
 import { Ship } from "@/components/game/Ship";
 import { CameraRig } from "@/components/game/CameraRig";
@@ -30,6 +31,7 @@ export function Scene() {
       <Skybox />
       <Starfield />
       <SpaceDust />
+      <WarpStreaks />
 
       {/* ONE key light: the star. A whisper of cold galactic fill, no ambient. */}
       <pointLight position={[0, 0, 0]} color={SUN_COLOR} intensity={SUN_INTENSITY} decay={0} />

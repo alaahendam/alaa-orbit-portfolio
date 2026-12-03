@@ -7,6 +7,7 @@ import { runtime } from "@/lib/runtime";
 import { TARGET_IDS, WORLD } from "@/lib/world";
 import { BOOST_SPEED, MAX_SPEED } from "@/lib/flight";
 import { useGame } from "@/store/game";
+import { travel } from "@/lib/autopilot";
 
 const UP = new Vector3(0, 1, 0);
 const INTRO_FROM = new Vector3(700, 520, 2300);
@@ -16,10 +17,14 @@ const desiredLook = new Vector3();
 const side = new Vector3();
 const introPos = new Vector3();
 const bodyPos = new Vector3();
+const away = new Vector3();
+const cinePos = new Vector3();
+const cineLook = new Vector3();
 const bodies = TARGET_IDS.map((id) => ({ pos: new Vector3(...WORLD[id].position), size: WORLD[id].size }));
 
 const BASE_FOV = 55;
 const LONG_LENS_FOV = 40;
+const ARRIVAL_FOV = 32;
 
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -48,6 +53,7 @@ export function CameraRig() {
   const offset = useRef(new Vector3());
   const lookOffset = useRef(new Vector3());
   const lens = useRef(0);
+  const arrive = useRef(0);
 
   useFrame(({ camera, clock }, rawDt) => {
     const dt = Math.min(rawDt, 1 / 20);
@@ -60,16 +66,27 @@ export function CameraRig() {
     lens.current += (longLensAmount() - lens.current) * (1 - Math.exp(-0.8 * dt));
     const L = lens.current;
 
+    // arrival shot blend (0 = chase, 1 = cinematic framing)
+    const arriving = travel.phase === "cinematic" && travel.target !== null;
+    arrive.current += ((arriving ? 1 : 0) - arrive.current) * (1 - Math.exp(-(arriving ? 1.2 : 2) * dt));
+    const A = arrive.current;
+
     // chase framing (long lens pulls the camera back so the ship stays the same size)
-    const cinematic = game.travelTarget !== null;
-    const back = (cinematic ? 17 : 12.5) + s.speed * 0.012 + L * 9;
-    const up = (cinematic ? 5.5 : 3.2) + L * 1.4;
+    const back = 12.5 + Math.min(s.speed, 400) * 0.012 + L * 9;
+    const up = 3.2 + L * 1.4;
     desiredPos.copy(s.position).addScaledVector(s.forward, -back).addScaledVector(UP, up);
-    if (cinematic) {
-      side.crossVectors(s.forward, UP).normalize();
-      desiredPos.addScaledVector(side, 6 * Math.sin(runtime.time * 0.2));
+    desiredLook.copy(s.position).addScaledVector(s.forward, 16 + L * 20);
+    if (A > 0.001 && travel.target) {
+      // planet huge in frame, ship small in silhouette: camera behind & above
+      // the ship, looking past it at the body, on a long lens
+      bodyPos.set(...WORLD[travel.target].position);
+      away.copy(s.position).sub(bodyPos).normalize();
+      side.crossVectors(away, UP).normalize();
+      cinePos.copy(s.position).addScaledVector(away, 30).addScaledVector(UP, 8).addScaledVector(side, 11);
+      cineLook.copy(s.position).lerp(bodyPos, 0.7);
+      desiredPos.lerp(cinePos, A);
+      desiredLook.lerp(cineLook, A);
     }
-    desiredLook.copy(s.position).addScaledVector(s.forward, cinematic ? 8 : 16 + L * 20);
 
     if (game.phase === "loading" || game.phase === "boot") {
       // slow establishing orbit around the system while the terminal runs
@@ -110,12 +127,13 @@ export function CameraRig() {
     cam.lookAt(look.current);
 
     const boostFov = s.boosting ? 7 * Math.min(s.speed / BOOST_SPEED, 1) : 0;
-    const targetFov =
+    const chaseFov =
       MathUtils.lerp(BASE_FOV, LONG_LENS_FOV, L) +
       Math.min(s.speed, BOOST_SPEED) * 0.025 +
       boostFov +
       runtime.travelWarp * 22 +
       runtime.warp * 30;
+    const targetFov = MathUtils.lerp(chaseFov, ARRIVAL_FOV, arrive.current);
     if (Math.abs(cam.fov - targetFov) > 0.01) {
       cam.fov = MathUtils.lerp(cam.fov, targetFov, 1 - Math.exp(-2.2 * dt));
       cam.updateProjectionMatrix();

@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { useGame } from "@/store/game";
+import { isGateOpen, useGame } from "@/store/game";
+import { runtime } from "@/lib/runtime";
+import { nextHint } from "@/lib/targets";
+import type { TargetId } from "@/lib/world";
 
-/** UI shortcuts: Tab (log), ? (help), M (sound), Esc (close top layer). */
+/** UI shortcuts: Tab (log), ? (help), M (sound), F (autopilot), Esc (close top layer). */
 export function useHudKeys(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -31,6 +34,15 @@ export function useHudKeys(): void {
         return;
       }
       if ((e.key === "m" || e.key === "M") && !inDialog) g.toggleMuted();
+      if ((e.key === "f" || e.key === "F") && !inDialog && !g.logOpen && !g.helpOpen) {
+        // engage autopilot: the selected destination, else the nearest
+        // stop that still holds a corrupted fragment (or the open gate)
+        if (g.travelTarget) return;
+        const distances = new Map<TargetId, number>();
+        runtime.markers.forEach((m, id) => distances.set(id, m.distance));
+        const target = g.selectedTarget ?? nextHint(distances, g.decoded, isGateOpen(g.decoded.length));
+        if (target) g.setTravelTarget(target);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

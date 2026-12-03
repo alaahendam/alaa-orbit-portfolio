@@ -16,6 +16,7 @@ import { BootSequence } from "@/components/hud/BootSequence";
 import { MobileDock } from "@/components/hud/MobileDock";
 import { TitleCard } from "@/components/hud/TitleCard";
 import { TimeDilation } from "@/components/hud/TimeDilation";
+import { AutopilotPrompt } from "@/components/hud/AutopilotPrompt";
 import { useHudKeys } from "@/hooks/useHudKeys";
 import { useRafLoop } from "@/hooks/useRafLoop";
 import { runtime } from "@/lib/runtime";
@@ -88,6 +89,7 @@ export function Hud() {
             </>
           )}
           {playing && <ScanPrompt />}
+          {playing && <AutopilotPrompt />}
         </div>
       )}
       <DataPanel />

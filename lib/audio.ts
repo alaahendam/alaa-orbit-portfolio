@@ -3,7 +3,7 @@
  * only created after the user turns sound on (a user gesture), so browsers
  * never block it and nothing plays unexpectedly.
  */
-export type Sfx = "scanStart" | "decode" | "achievement" | "warp" | "ui";
+export type Sfx = "scanStart" | "decode" | "achievement" | "warp" | "ui" | "jump";
 
 interface Engine {
   ctx: AudioContext;
@@ -138,6 +138,10 @@ export function sfx(name: Sfx): void {
       break;
     case "ui":
       tone(660, t, 0.06, "sine", 0.04);
+      break;
+    case "jump":
+      tone(55, t, 2.6, "sine", 0.1, 140);
+      tone(110, t + 0.15, 2.2, "triangle", 0.035, 70);
       break;
   }
 }

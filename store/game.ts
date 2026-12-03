@@ -37,8 +37,12 @@ interface GameState {
   touch: boolean;
   /** Current target in scan range (changes rarely; the per-frame progress lives in runtime). */
   scanTarget: TargetId | null;
-  /** Autopilot destination (tap-to-travel / click a marker). */
+  /** Autopilot engaged toward this target (F, tap-to-travel, Ship's Log). */
   travelTarget: TargetId | null;
+  /** Destination picked on the radar / markers / log, waiting for F. */
+  selectedTarget: TargetId | null;
+  /** Arrival framing is playing (scan prompt waits for it). */
+  cinematic: boolean;
 
   setPhase: (phase: Phase) => void;
   decode: (id: FragmentId) => void;
@@ -58,6 +62,8 @@ interface GameState {
   setTouch: (v: boolean) => void;
   setScanTarget: (id: TargetId | null) => void;
   setTravelTarget: (id: TargetId | null) => void;
+  setSelectedTarget: (id: TargetId | null) => void;
+  setCinematic: (v: boolean) => void;
   resetProgress: () => void;
 }
 
@@ -111,6 +117,8 @@ export const useGame = create<GameState>()(
       touch: false,
       scanTarget: null,
       travelTarget: null,
+      selectedTarget: null,
+      cinematic: false,
 
       setPhase: (phase) => set({ phase }),
 
@@ -173,7 +181,9 @@ export const useGame = create<GameState>()(
       setReducedMotion: (reducedMotion) => set({ reducedMotion }),
       setTouch: (touch) => set({ touch }),
       setScanTarget: (scanTarget) => set({ scanTarget }),
-      setTravelTarget: (travelTarget) => set({ travelTarget }),
+      setTravelTarget: (travelTarget) => set(travelTarget ? { travelTarget, selectedTarget: travelTarget } : { travelTarget }),
+      setSelectedTarget: (selectedTarget) => set({ selectedTarget }),
+      setCinematic: (cinematic) => set({ cinematic }),
       resetProgress: () =>
         set({ decoded: [], discovered: [], achievements: [], eggFound: false, activePanel: null, logOpen: false }),
     }),
