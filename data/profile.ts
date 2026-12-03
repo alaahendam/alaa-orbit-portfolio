@@ -342,7 +342,7 @@ export const profile: Profile = {
     github: GITHUB_URL,
     cv: CV_PATH,
   },
-  siteUrl: "https://alaa-portfolio-two.vercel.app",
+  siteUrl: "https://alaahendam.vercel.app",
   fragments,
   skillGroups,
   certifications,
