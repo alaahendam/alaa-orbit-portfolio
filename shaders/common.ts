@@ -15,11 +15,3 @@ void main(){
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `;
-
-/** The core star sits at the origin, so the light direction is just -worldPos. */
-export const starLightGLSL = /* glsl */ `
-float starDiffuse(vec3 n, vec3 worldPos){
-  vec3 l = normalize(-worldPos);
-  return max(dot(n, l), 0.0);
-}
-`;
