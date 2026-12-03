@@ -20,6 +20,7 @@ import { AutopilotPrompt } from "@/components/hud/AutopilotPrompt";
 import { useHudKeys } from "@/hooks/useHudKeys";
 import { useRafLoop } from "@/hooks/useRafLoop";
 import { runtime } from "@/lib/runtime";
+import { WORLD } from "@/lib/world";
 import { setAudioEnabled, updateAudio } from "@/lib/audio";
 import { TOTAL_FRAGMENTS, useGame } from "@/store/game";
 
@@ -43,7 +44,20 @@ export function Hud() {
 
   useRafLoop(() => {
     const g = useGame.getState();
-    updateAudio(g.decoded.length / TOTAL_FRAGMENTS, runtime.ship.speed, runtime.ship.boosting);
+    // proximity to anything massive drives the drone swell and the rumble
+    let proximity = 0;
+    runtime.markers.forEach((m, id) => {
+      const size = WORLD[id].size;
+      const k = 1 - Math.min(Math.max((m.distance - size * 1.4) / (size * 4.6), 0), 1);
+      proximity = Math.max(proximity, k * k * (3 - 2 * k));
+    });
+    updateAudio({
+      signal: g.decoded.length / TOTAL_FRAGMENTS,
+      speed: runtime.ship.speed,
+      boosting: runtime.ship.boosting,
+      proximity,
+      travelWarp: runtime.travelWarp,
+    });
   }, !muted);
 
   // event horizon: the instruments shear, smear and lose colour as time dilates

@@ -36,7 +36,7 @@ export function SharedShaderMaterial({
   ...rest
 }: SharedShaderMaterialProps) {
   const material = useMemo(
-    () => new ShaderMaterial({ vertexShader, fragmentShader, uniforms, defines }),
+    () => new ShaderMaterial(defines ? { vertexShader, fragmentShader, uniforms, defines } : { vertexShader, fragmentShader, uniforms }),
     [vertexShader, fragmentShader, uniforms, defines],
   );
   useEffect(() => () => material.dispose(), [material]);
