@@ -23,7 +23,9 @@ export function GameShell() {
     }
     const g = useGame.getState();
     g.setTouch(detectTouch());
-    if (detectLowEnd()) g.setQuality("low");
+    // starting tier (auto mode only): phones / low-end → Low, desktop → Medium,
+    // and PerformanceMonitor climbs to High if the GPU has headroom
+    g.setQuality(detectLowEnd() ? "low" : "medium");
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     g.setReducedMotion(prefersReducedMotion());
     const onChange = () => useGame.getState().setReducedMotion(mq.matches);

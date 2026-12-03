@@ -9,7 +9,7 @@ import { Scene } from "@/components/game/Scene";
 import { FONT_BODY, FONT_DISPLAY, palette } from "@/lib/palette";
 import { useLoading } from "@/lib/loading";
 import { SHIP_START } from "@/lib/world";
-import { useGame } from "@/store/game";
+import { QUALITY_ORDER, useGame, type Quality } from "@/store/game";
 
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 —–-.,:;/()&+#%'·▲◆";
 
@@ -60,9 +60,20 @@ function LoadTracker() {
   return null;
 }
 
+/** Render resolution range per tier (AdaptiveDpr moves within it). */
+const DPR: Record<Quality, [number, number]> = { low: [0.7, 1], medium: [1, 1.5], high: [1, 2] };
+
+/** Step the automatic tier one notch (only when the player hasn't pinned one). */
+function stepQuality(dir: -1 | 1) {
+  const g = useGame.getState();
+  if (g.qualityMode !== "auto") return;
+  const i = QUALITY_ORDER.indexOf(g.quality);
+  const next = QUALITY_ORDER[Math.min(Math.max(i + dir, 0), QUALITY_ORDER.length - 1)];
+  if (next !== g.quality) g.setQuality(next);
+}
+
 export default function GameCanvas() {
-  const low = useGame((s) => s.quality === "low");
-  const setQuality = useGame((s) => s.setQuality);
+  const quality = useGame((s) => s.quality);
   const mark = useLoading((s) => s.mark);
 
   useEffect(() => mark("module"), [mark]);
@@ -70,7 +81,7 @@ export default function GameCanvas() {
   return (
     <Canvas
       className="!fixed inset-0"
-      dpr={low ? [0.7, 1] : [1, 1.75]}
+      dpr={DPR[quality]}
       gl={{
         antialias: false,
         alpha: false,
@@ -83,7 +94,14 @@ export default function GameCanvas() {
       onCreated={({ gl }) => gl.setClearColor(palette.ink)}
       aria-hidden="true"
     >
-      <PerformanceMonitor onDecline={() => setQuality("low")} flipflops={2} />
+      {/* auto tiers: down on sustained slow frames, up when there's headroom;
+          after a few flip-flops it settles where it is */}
+      <PerformanceMonitor
+        bounds={(refresh) => (refresh > 90 ? [50, 90] : [45, 58])}
+        onDecline={() => stepQuality(-1)}
+        onIncline={() => stepQuality(1)}
+        flipflops={3}
+      />
       <AdaptiveDpr />
       <Suspense fallback={null}>
         <Scene />
