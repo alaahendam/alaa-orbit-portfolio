@@ -29,13 +29,26 @@ const closest = new Vector3();
 const seg = new Vector3();
 const solid = Object.values(WORLD).filter((b) => b.radius > 0);
 
+/** How close to the gate counts as "parked at it" (just outside its crossing radius). */
+export const GATE_PARKED_DISTANCE = WORLD.gate.scanRange + 250;
+
+/** True when the ship is waiting just outside the gate. */
+export function isParkedAtGate(from: Vector3): boolean {
+  return from.distanceTo(bodyPos.set(...WORLD.gate.position)) < GATE_PARKED_DISTANCE;
+}
+
 /**
  * Where to park for a target: on the side facing the ship, inside scan range
- * (so the scan prompt is live on arrival), outside the body. The gate parks
- * just OUTSIDE its crossing radius — flying in stays the player's choice.
+ * (so the scan prompt is live on arrival), outside the body.
+ *
+ * The gate is a two-step choice: the first trip parks just OUTSIDE its
+ * crossing radius; travelling to it again from there aims INSIDE that radius,
+ * so the ship flies in and the crossing starts. (Phones have no thrust, so
+ * this second trip is the only way in on touch.)
  */
 export function standoffFor(id: TargetId, from: Vector3, out: Vector3): Vector3 {
   const b = WORLD[id];
+  const enterGate = id === "gate" && isParkedAtGate(from);
   bodyPos.set(...b.position);
   dir.copy(from).sub(bodyPos);
   if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
@@ -43,7 +56,12 @@ export function standoffFor(id: TargetId, from: Vector3, out: Vector3): Vector3 
   // a little above the plane looks better on arrival
   dir.y += 0.18;
   dir.normalize();
-  const dist = id === "gate" ? b.scanRange + 90 : Math.min(b.size * 2 + 24, b.scanRange * 0.78);
+  const dist =
+    id === "gate"
+      ? enterGate
+        ? b.scanRange * 0.5
+        : b.scanRange + 90
+      : Math.min(b.size * 2 + 24, b.scanRange * 0.78);
   return out.copy(bodyPos).addScaledVector(dir, Math.max(dist, b.radius + 12));
 }
 

@@ -49,7 +49,7 @@ export function Ending() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="ending-title"
-            className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink px-5 py-16"
+            className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink px-5 pb-16 pt-36 sm:py-16"
             initial={{ opacity: 0, backgroundColor: "#fff1e0" }}
             animate={{ opacity: 1, backgroundColor: "#06070a" }}
             transition={{ duration: reduced ? 0.2 : 1.6, ease: "easeOut" }}
