@@ -95,6 +95,7 @@ export function RecruiterCV() {
             {profile.name}
           </h1>
           <p className="mt-3 font-display text-2xl font-medium text-signal sm:text-3xl">{profile.title}</p>
+          <p className="mt-3 font-mono text-xs uppercase tracking-[0.16em] text-dust">{profile.location}</p>
           <p className="mt-6 max-w-3xl text-lg leading-relaxed text-bone/90">{profile.summary}</p>
           <ContactLinks className="mt-8" />
         </section>
@@ -138,7 +139,7 @@ export function RecruiterCV() {
                         {g.skills.map((s) => (
                           <li key={s.name} className="border border-line px-2 py-0.5 font-mono text-xs text-bone/90">
                             {s.name}
-                            {s.learning && <span className="text-dust"> · learning</span>}
+                            {s.learning && <span className="text-dust"> · basic</span>}
                           </li>
                         ))}
                       </ul>

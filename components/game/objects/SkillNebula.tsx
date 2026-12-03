@@ -72,7 +72,7 @@ function buildConstellations(): { stars: Star[]; lines: Float32Array } {
       const r = spread * (0.8 + rng() * 0.3);
       const p = new Vector3(c[0] + Math.cos(a) * ring * r, c[1] + y * r * 0.85, c[2] + Math.sin(a) * ring * r);
       groupStars.push(p);
-      stars.push({ name: s.learning ? `${s.name} · learning` : s.name, group: g.id, position: p });
+      stars.push({ name: s.learning ? `${s.name} · basic` : s.name, group: g.id, position: p });
     });
     // constellation: chain each star to its nearest unchained neighbour
     const used = new Set<number>([0]);

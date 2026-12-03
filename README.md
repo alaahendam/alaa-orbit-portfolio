@@ -73,7 +73,7 @@ The **Quality** selector in the top bar offers Auto, Low, Medium and High.
 **All CV content lives in one typed file: [`data/profile.ts`](data/profile.ts).** The game, the Ship's Log, the contact ending, Recruiter Mode, the OG image and the JSON-LD all read from it.
 
 - `GITHUB_URL` (top of the file): your GitHub profile.
-- `CV_PATH`: put your CV at `public/cv.pdf` (or change the path). **Until you add that file, "Download CV" returns a 404.**
+- `CV_PATH`: the CV served by "Download CV" (`public/Alaa_Hendam_CV.pdf`). Replace that file to update it.
 - `fragments`: one entry per stop (role, organization, period, highlights, tech, plus in-world `codename` and `lore`).
 - `skillGroups` and `certifications`: shown in the nebula, the derelict satellite and Recruiter Mode.
 - `GATE_THRESHOLD`: how many fragments open the Signal Gate (default 5).

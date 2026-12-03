@@ -49,7 +49,7 @@ export function ContactLinks({ variant = "row", className = "" }: ContactLinksPr
       <li>
         <a
           href={profile.links.cv}
-          download
+          download="Alaa_Hendam_CV.pdf"
           className={`${base} border-line text-bone hover:border-signal hover:text-signal`}
         >
           <span aria-hidden="true">↓</span> Download CV
