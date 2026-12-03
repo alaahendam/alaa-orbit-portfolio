@@ -21,7 +21,7 @@ export function ScanFx() {
   const ring = useRef<Group>(null);
   const beam = useRef<Mesh>(null);
   const ringU = useMemo(
-    () => ({ uTime: { value: 0 }, uProgress: { value: 0 }, uColor: { value: new Color(palette.holo) } }),
+    () => ({ uTime: { value: 0 }, uProgress: { value: 0 }, uColor: { value: new Color(palette.holo).multiplyScalar(0.28) } }),
     [],
   );
   const beamU = useBeamUniforms(palette.holo, 0.9, 14, 40);
