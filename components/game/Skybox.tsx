@@ -48,10 +48,14 @@ export function Skybox() {
     const cubeCamera = new CubeCamera(1, 1000, target);
     cubeCamera.update(gl, bakeScene);
     scene.background = target.texture;
+    // the same sky is what metal and crystal reflect
+    scene.environment = target.texture;
+    scene.environmentIntensity = 1;
     geometry.dispose();
     material.dispose();
     return () => {
       if (scene.background === target.texture) scene.background = null;
+      if (scene.environment === target.texture) scene.environment = null;
       target.dispose();
     };
   }, [gl, scene, low]);
