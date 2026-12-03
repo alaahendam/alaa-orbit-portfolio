@@ -8,6 +8,7 @@ import { LOAD_STEPS, useLoading } from "@/lib/loading";
 import { detectLowEnd, detectTouch, prefersReducedMotion } from "@/lib/device";
 import { useGame } from "@/store/game";
 import { useFlightInput } from "@/hooks/useFlightInput";
+import { useTouchSteer } from "@/hooks/useTouchSteer";
 import { runtime } from "@/lib/runtime";
 
 const GameCanvas = dynamic(() => import("@/components/game/GameCanvas"), { ssr: false });
@@ -39,6 +40,7 @@ export function GameShell() {
 
   const touch = useGame((s) => s.touch);
   useFlightInput(phase === "playing" && !touch);
+  useTouchSteer(phase === "playing" && touch);
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-ink">

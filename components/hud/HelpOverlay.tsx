@@ -21,7 +21,9 @@ const DESKTOP: [string, string][] = [
 ];
 
 const TOUCH: [string, string][] = [
-  ["Tap a marker", "Autopilot flies you there"],
+  ["Tap a marker / stop", "Autopilot flies you there"],
+  ["Drag the view", "Steer the ship and look around"],
+  ["▲ / ■", "Hold to thrust / brake"],
   ["Hold SCAN", "Decode the fragment in range"],
   ["LOG", "Ship's log — your decoded timeline"],
 ];

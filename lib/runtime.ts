@@ -59,6 +59,12 @@ export const runtime = {
   time: 0,
 };
 
+/** On-screen touch buttons (hold to thrust / brake). */
+export function setTouchControl(key: "thrust" | "brake", on: boolean): void {
+  if (key === "thrust") runtime.input.thrust = on ? 1 : 0;
+  else runtime.input.brake = on;
+}
+
 export function resetShip(): void {
   runtime.ship.position.set(...SHIP_START);
   runtime.ship.velocity.set(0, 0, 0);

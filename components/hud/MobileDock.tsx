@@ -42,7 +42,7 @@ export function MobileDock() {
         <span>
           Signal <span className="text-signal">{decoded.length}</span>/{TOTAL_FRAGMENTS}
         </span>
-        <span>{travel ? "Autopilot engaged" : enterGate ? "The gate is open" : "Tap a destination"}</span>
+        <span>{travel ? "Autopilot · drag to take over" : enterGate ? "The gate is open" : "Tap a stop · drag view to steer"}</span>
       </div>
       <ul className="flex gap-2 overflow-x-auto px-3 py-2 [scrollbar-width:none]">
         {targets.map((id) => {

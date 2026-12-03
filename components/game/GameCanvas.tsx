@@ -80,7 +80,7 @@ export default function GameCanvas() {
 
   return (
     <Canvas
-      className="!fixed inset-0"
+      className="!fixed inset-0 touch-none"
       dpr={DPR[quality]}
       gl={{
         antialias: false,

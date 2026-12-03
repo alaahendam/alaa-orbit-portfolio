@@ -14,6 +14,7 @@ import { HelpOverlay } from "@/components/hud/HelpOverlay";
 import { Ending } from "@/components/hud/Ending";
 import { BootSequence } from "@/components/hud/BootSequence";
 import { MobileDock } from "@/components/hud/MobileDock";
+import { MobileFlightButtons } from "@/components/hud/MobileFlightButtons";
 import { TitleCard } from "@/components/hud/TitleCard";
 import { TimeDilation } from "@/components/hud/TimeDilation";
 import { AutopilotPrompt } from "@/components/hud/AutopilotPrompt";
@@ -88,7 +89,10 @@ export function Hud() {
         <div ref={instruments} className="fixed inset-0 origin-center">
           <TargetMarkers />
           {touch ? (
-            <MobileDock />
+            <>
+              <MobileDock />
+              {playing && <MobileFlightButtons />}
+            </>
           ) : (
             <>
               <div className="fixed bottom-3 left-3 hidden sm:block">
