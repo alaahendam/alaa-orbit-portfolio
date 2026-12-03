@@ -93,7 +93,7 @@ export function ManaseerBelt() {
   });
 
   return (
-    <group position={WORLD.manaseer.position}>
+    <group position={WORLD.manaseer.position} scale={WORLD.manaseer.size / 10}>
       {ROCKS.map((cfg, i) => (
         <group key={cfg.seed} ref={(el) => void (rocks.current[i] = el)}>
           <mesh geometry={geos[i]}>

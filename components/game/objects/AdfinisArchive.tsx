@@ -75,7 +75,7 @@ export function AdfinisArchive() {
   );
 
   return (
-    <group position={WORLD.adfinis.position}>
+    <group position={WORLD.adfinis.position} scale={WORLD.adfinis.size / 4.6}>
       <group ref={core}>
         <mesh>
           <icosahedronGeometry args={[4.6, 1]} />

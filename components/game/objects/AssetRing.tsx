@@ -43,7 +43,7 @@ export function AssetRing() {
   });
 
   return (
-    <group position={WORLD.asset.position} rotation={[1.1, 0.4, 0]}>
+    <group position={WORLD.asset.position} rotation={[1.1, 0.4, 0]} scale={WORLD.asset.size / RADIUS}>
       <group ref={ring}>
         {Array.from({ length: MODULES }, (_, i) => (
           <group key={i} ref={(el) => void (modules.current[i] = el)}>

@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { runtime } from "@/lib/runtime";
-import { TARGET_IDS, type TargetId } from "@/lib/world";
+import { TARGET_IDS, WORLD, type TargetId } from "@/lib/world";
 import { nextHint, targetLabel } from "@/lib/targets";
 import { useRafLoop } from "@/hooks/useRafLoop";
 import { isGateOpen, useGame } from "@/store/game";
@@ -35,8 +35,8 @@ export function TargetMarkers() {
       const el = els.current.get(id);
       if (!m || !el) continue;
       distances.set(id, m.distance);
-      const hiddenGate = id === "gate" && !gateOpen && m.distance > 120;
-      const show = m.onScreen && !hiddenGate && m.distance > 8 && m.distance < 420;
+      const hiddenGate = id === "gate" && !gateOpen && !useGame.getState().discovered.includes("gate");
+      const show = m.onScreen && !hiddenGate && m.distance > WORLD[id].size * 1.2 && m.distance < 6000;
       el.style.opacity = show ? "1" : "0";
       el.style.pointerEvents = show ? "auto" : "none";
       el.style.transform = `translate3d(${m.x}px, ${m.y}px, 0) translate(-50%, -50%)`;

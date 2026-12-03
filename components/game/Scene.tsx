@@ -17,7 +17,6 @@ import { SkillNebula } from "@/components/game/objects/SkillNebula";
 import { DerelictSatellite } from "@/components/game/objects/DerelictSatellite";
 import { SignalGate } from "@/components/game/objects/SignalGate";
 import { PyramidEgg } from "@/components/game/objects/PyramidEgg";
-import { WorldTitle } from "@/components/game/objects/WorldTitle";
 import { HoloTags } from "@/components/game/HoloTags";
 import { ScanSystem } from "@/components/game/ScanSystem";
 import { ScanFx } from "@/components/game/ScanFx";
@@ -47,7 +46,6 @@ export function Scene() {
       <DerelictSatellite />
       <SignalGate />
       <PyramidEgg />
-      <WorldTitle />
 
       <HoloTags />
 

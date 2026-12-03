@@ -14,6 +14,7 @@ import { HelpOverlay } from "@/components/hud/HelpOverlay";
 import { Ending } from "@/components/hud/Ending";
 import { BootSequence } from "@/components/hud/BootSequence";
 import { MobileDock } from "@/components/hud/MobileDock";
+import { TitleCard } from "@/components/hud/TitleCard";
 import { useHudKeys } from "@/hooks/useHudKeys";
 import { useRafLoop } from "@/hooks/useRafLoop";
 import { runtime } from "@/lib/runtime";
@@ -74,6 +75,7 @@ export function Hud() {
       <HelpOverlay />
       <Ending />
       <BootSequence />
+      <TitleCard />
     </div>
   );
 }

@@ -36,7 +36,8 @@ export function SignalGate() {
     ring.uOpen.value = v;
     if (jets.current) {
       jets.current.visible = v > 0.05;
-      jets.current.scale.set(1, v, 1);
+      const k = GATE_HORIZON / 6;
+      jets.current.scale.set(k, v * k, k);
     }
   });
 

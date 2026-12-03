@@ -5,13 +5,13 @@ import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, type Group } from "three";
 import { surfaceVertex } from "@/shaders/common";
 import { coronaFragment, starFragment } from "@/shaders/star";
-import { WORLD } from "@/lib/world";
+import { STAR_RADIUS, WORLD } from "@/lib/world";
 import { useShaderTime } from "@/hooks/useShaderTime";
 import { useGame } from "@/store/game";
 import { Billboard } from "@react-three/drei";
 
-const STAR_R = 9;
-const CORONA_HALF = 30;
+const STAR_R = STAR_RADIUS;
+const CORONA_HALF = STAR_RADIUS * 3.3;
 
 /** Mansoura Prime — the pulsing plasma star at the heart of the system (Education). */
 export function CoreStar() {
@@ -34,7 +34,7 @@ export function CoreStar() {
   return (
     <group ref={group} position={WORLD.education.position}>
       <mesh>
-        <sphereGeometry args={[9, 64, 64]} />
+        <sphereGeometry args={[STAR_R, 64, 64]} />
         <shaderMaterial vertexShader={surfaceVertex} fragmentShader={starFragment} uniforms={surface} />
       </mesh>
       <Billboard>

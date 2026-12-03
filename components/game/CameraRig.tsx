@@ -7,7 +7,7 @@ import { runtime } from "@/lib/runtime";
 import { useGame } from "@/store/game";
 
 const UP = new Vector3(0, 1, 0);
-const INTRO_FROM = new Vector3(70, 150, 290);
+const INTRO_FROM = new Vector3(700, 520, 2300);
 const ORIGIN = new Vector3(0, 0, 0);
 const desiredPos = new Vector3();
 const desiredLook = new Vector3();
@@ -50,7 +50,7 @@ export function CameraRig() {
       pos.current.copy(introPos);
       look.current.copy(ORIGIN);
     } else if (game.phase === "reveal") {
-      runtime.intro = Math.min(1, runtime.intro + dt / (game.reducedMotion ? 1.2 : 3.6));
+      runtime.intro = Math.min(1, runtime.intro + dt / (game.reducedMotion ? 1.2 : 6.5));
       const t = easeInOutCubic(runtime.intro);
       introPos.copy(INTRO_FROM).applyAxisAngle(UP, orbit.current);
       pos.current.lerpVectors(introPos, desiredPos, t);
@@ -74,13 +74,13 @@ export function CameraRig() {
 
     cam.position.copy(pos.current);
     if (!game.reducedMotion && (s.boosting || game.phase === "warp")) {
-      const amp = s.boosting ? 0.05 + (s.speed / 95) * 0.06 : runtime.warp * 0.25;
+      const amp = s.boosting ? 0.04 + (s.speed / 210) * 0.05 : runtime.warp * 0.25;
       cam.position.x += (Math.random() - 0.5) * amp;
       cam.position.y += (Math.random() - 0.5) * amp;
     }
     cam.lookAt(look.current);
 
-    const targetFov = 62 + Math.min(s.speed, 95) * 0.12 + (s.boosting ? 6 : 0) + runtime.warp * 30;
+    const targetFov = 55 + Math.min(s.speed, 210) * 0.05 + (s.boosting ? 5 : 0) + runtime.warp * 30;
     if (Math.abs(cam.fov - targetFov) > 0.01) {
       cam.fov = MathUtils.lerp(cam.fov, targetFov, 1 - Math.exp(-4 * dt));
       cam.updateProjectionMatrix();

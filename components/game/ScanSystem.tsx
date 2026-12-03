@@ -7,9 +7,9 @@ import { runtime } from "@/lib/runtime";
 import { GATE_HORIZON, TARGET_IDS, WORLD, type TargetId } from "@/lib/world";
 import { isGateOpen, useGame } from "@/store/game";
 import { sfx } from "@/lib/audio";
+import { SPEED_DEMON } from "@/lib/flight";
 
 const SCAN_TIME = 1.6;
-const SPEED_DEMON = 85;
 const positions = Object.fromEntries(TARGET_IDS.map((id) => [id, new Vector3(...WORLD[id].position)])) as Record<
   TargetId,
   Vector3

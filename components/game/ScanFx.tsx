@@ -36,7 +36,7 @@ export function ScanFx() {
     if (!id) return;
     const body = WORLD[id];
     target.set(...body.position);
-    const size = Math.max(body.radius, 4) * 2.6;
+    const size = body.size * 2.6;
     ring.current.position.copy(target);
     ring.current.quaternion.copy(camera.quaternion);
     ring.current.scale.setScalar(size * (1 + (1 - p) * 0.08));
@@ -45,7 +45,7 @@ export function ScanFx() {
     // beam from ship nose to target surface
     const from = runtime.ship.position;
     dir.subVectors(target, from);
-    const len = Math.max(dir.length() - Math.max(body.radius, 2), 0.1);
+    const len = Math.max(dir.length() - Math.max(body.radius, body.size * 0.3), 0.1);
     dir.normalize();
     beam.current.position.copy(from).addScaledVector(dir, len / 2);
     q.setFromUnitVectors(UP, dir);

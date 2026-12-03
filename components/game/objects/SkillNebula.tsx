@@ -26,9 +26,10 @@ import { useGame } from "@/store/game";
 import { useDispose } from "@/hooks/useDispose";
 
 const CENTER = new Vector3(...WORLD.skills.position);
-const REVEAL_FAR = 100;
-const REVEAL_NEAR = 40;
-const LABEL_DISTANCE = 80;
+const NEB_SCALE = WORLD.skills.size / 30;
+const REVEAL_FAR = 100 * NEB_SCALE;
+const REVEAL_NEAR = 40 * NEB_SCALE;
+const LABEL_DISTANCE = 80 * NEB_SCALE;
 
 const GROUP_COLORS: Record<SkillGroup["id"], string> = {
   frontend: palette.holo,
@@ -183,7 +184,7 @@ export function SkillNebula() {
   });
 
   return (
-    <group position={WORLD.skills.position}>
+    <group position={WORLD.skills.position} scale={NEB_SCALE}>
       <instancedMesh ref={clouds} args={[cloudGeo, undefined, count]} frustumCulled={false}>
         <shaderMaterial
           vertexShader={nebulaVertex}

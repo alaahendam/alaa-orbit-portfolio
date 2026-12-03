@@ -79,7 +79,7 @@ export default function GameCanvas() {
         toneMapping: ACESFilmicToneMapping,
         outputColorSpace: SRGBColorSpace,
       }}
-      camera={{ fov: 62, near: 0.1, far: 4000, position: [SHIP_START[0], SHIP_START[1] + 40, SHIP_START[2] + 80] }}
+      camera={{ fov: 55, near: 0.5, far: 40000, position: [SHIP_START[0], SHIP_START[1] + 40, SHIP_START[2] + 80] }}
       onCreated={({ gl }) => gl.setClearColor(palette.ink)}
       aria-hidden="true"
     >

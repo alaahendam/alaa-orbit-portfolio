@@ -72,7 +72,7 @@ export function AirDefenseStation() {
   });
 
   return (
-    <group position={WORLD["air-defense"].position}>
+    <group position={WORLD["air-defense"].position} scale={WORLD["air-defense"].size / R}>
       <group ref={moon} rotation={[0.25, 0, 0.12]}>
         <mesh>
           <icosahedronGeometry args={[R, 5]} />

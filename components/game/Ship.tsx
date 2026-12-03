@@ -7,13 +7,10 @@ import { MathUtils, Vector3, type Group, type Mesh, type MeshBasicMaterial } fro
 import { runtime } from "@/lib/runtime";
 import { EASTER_EGG, GATE_HORIZON, WORLD, WORLD_BOUNDARY, type TargetId } from "@/lib/world";
 import { palette } from "@/lib/palette";
+import { ACCEL, BOOST_ACCEL, BOOST_SPEED, MAX_SPEED } from "@/lib/flight";
 import { useGame } from "@/store/game";
 
 // ── tuning ──────────────────────────────────────────────────────────────────
-const ACCEL = 30;
-const BOOST_ACCEL = 85;
-const MAX_SPEED = 42;
-const BOOST_SPEED = 95;
 const YAW_RATE = 1.7;
 const PITCH_RATE = 1.25;
 const PITCH_LIMIT = 1.2;
@@ -167,8 +164,9 @@ export function Ship() {
     }
     // easter egg pyramid is solid too
     toBody.copy(s.position).sub(eggPos);
-    if (toBody.length() < 5 && toBody.length() > 0.0001) {
-      s.position.copy(eggPos).addScaledVector(toBody.normalize(), 5);
+    const eggR = EASTER_EGG.size + SHIP_RADIUS;
+    if (toBody.length() < eggR && toBody.length() > 0.0001) {
+      s.position.copy(eggPos).addScaledVector(toBody.normalize(), eggR);
     }
 
     // ── soft world boundary ──

@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { runtime } from "@/lib/runtime";
 import { useRafLoop } from "@/hooks/useRafLoop";
 import { useGame } from "@/store/game";
+import { BOOST_SPEED } from "@/lib/flight";
 
 /** Speed readout + boost bar + flight state. */
 export function Speedometer() {
@@ -15,7 +16,7 @@ export function Speedometer() {
     const s = runtime.ship;
     if (value.current) value.current.textContent = String(Math.round(s.speed * 10)).padStart(4, "0");
     if (bar.current) {
-      bar.current.style.width = `${Math.min(s.speed / 95, 1) * 100}%`;
+      bar.current.style.width = `${Math.min(s.speed / BOOST_SPEED, 1) * 100}%`;
       bar.current.style.background = s.boosting ? "var(--holo)" : "var(--signal)";
     }
     if (state.current) {

@@ -51,7 +51,7 @@ export function DerelictSatellite() {
   });
 
   return (
-    <group position={WORLD.certifications.position}>
+    <group position={WORLD.certifications.position} scale={WORLD.certifications.size / 4}>
       <group ref={tumble}>
         {/* bus */}
         <mesh>

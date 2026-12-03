@@ -73,7 +73,7 @@ export function PortProHarbor() {
   });
 
   return (
-    <group position={WORLD.portpro.position}>
+    <group position={WORLD.portpro.position} scale={WORLD.portpro.size / PLANET_R}>
       <mesh rotation={[0.3, 0, 0.1]}>
         <sphereGeometry args={[PLANET_R, 64, 64]} />
         <shaderMaterial vertexShader={surfaceVertex} fragmentShader={harborFragment} uniforms={uniforms} />

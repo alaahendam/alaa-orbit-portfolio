@@ -79,7 +79,7 @@ export function updateAudio(signal: number, speed: number, boosting: boolean): v
   const t = engine.ctx.currentTime;
   // static fades as the signal is restored (signal: 0..1)
   engine.staticGain.gain.setTargetAtTime(0.012 + (1 - signal) * 0.07, t, 0.3);
-  const s = Math.min(speed / 95, 1);
+  const s = Math.min(speed / 210, 1);
   engine.humGain.gain.setTargetAtTime(0.02 + s * 0.06, t, 0.1);
   engine.humOsc.frequency.setTargetAtTime(42 + s * 50 + (boosting ? 18 : 0), t, 0.15);
   engine.humFilter.frequency.setTargetAtTime(160 + s * 700, t, 0.15);

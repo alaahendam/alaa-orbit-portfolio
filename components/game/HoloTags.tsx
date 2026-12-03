@@ -39,14 +39,15 @@ function HoloTag({ id, title, index }: { id: TargetId; title: string; index: num
   const uniforms = useHoloUniforms(decoded ? 0 : 1);
   useShaderTime(uniforms);
   const pos = useMemo(() => new Vector3(...body.position), [body.position]);
-  const lift = Math.max(body.radius, 4) + (id === "skills" ? 22 : id === "gate" ? 16 : 6);
+  const lift = body.size * 1.25 + 6;
+  const showDistance = Math.max(body.scanRange * 1.6, SHOW_DISTANCE);
 
   useFrame(() => {
     if (!group.current) return;
     const d = runtime.ship.position.distanceTo(pos);
-    group.current.visible = d < SHOW_DISTANCE;
-    // keep the tag legible: scale with distance a little
-    group.current.scale.setScalar(0.7 + Math.min(d / SHOW_DISTANCE, 1) * 0.9);
+    group.current.visible = d < showDistance;
+    // keep the tag legible: scale with distance
+    group.current.scale.setScalar(Math.max(0.8, d / 90));
   });
 
   const label =

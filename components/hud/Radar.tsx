@@ -9,7 +9,7 @@ import { useRafLoop } from "@/hooks/useRafLoop";
 import { isGateOpen, useGame } from "@/store/game";
 
 const SIZE = 168;
-const RANGE = 260;
+const RANGE = 1600;
 const rel = new Vector3();
 
 /** Heading-up radar: blips for every object, sweep line, altitude ticks. */

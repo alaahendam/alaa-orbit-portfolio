@@ -65,7 +65,7 @@ export function SpaceDust() {
   useFrame(() => {
     if (!mat.current) return;
     mat.current.uniforms.uOrigin.value.copy(runtime.ship.position);
-    mat.current.uniforms.uSpeed.value = Math.min(runtime.ship.speed / 60, 1);
+    mat.current.uniforms.uSpeed.value = Math.min(runtime.ship.speed / 120, 1);
   });
 
   return (

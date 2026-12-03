@@ -26,9 +26,9 @@ export function PyramidEgg() {
     if (spin.current) {
       spin.current.rotation.y += dt * 0.15;
       // only resolves once you actually venture out here
-      spin.current.visible = d < 110;
+      spin.current.visible = d < 450;
     }
-    const close = d < 45;
+    const close = d < 160;
     if (close !== nearRef.current) {
       nearRef.current = close;
       setNear(close);
@@ -37,7 +37,7 @@ export function PyramidEgg() {
   });
 
   return (
-    <group position={EASTER_EGG.position}>
+    <group position={EASTER_EGG.position} scale={EASTER_EGG.size / 4}>
       <group ref={spin} rotation={[0.2, 0, 0.1]}>
         <mesh geometry={geo}>
           <meshStandardMaterial color="#c9a36a" roughness={0.9} flatShading />

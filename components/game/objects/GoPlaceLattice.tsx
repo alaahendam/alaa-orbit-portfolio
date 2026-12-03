@@ -119,7 +119,7 @@ export function GoPlaceLattice() {
   });
 
   return (
-    <group position={WORLD.goplace.position} rotation={[0.35, 0, -0.15]}>
+    <group position={WORLD.goplace.position} rotation={[0.35, 0, -0.15]} scale={WORLD.goplace.size / 8}>
       <group ref={group}>
         <instancedMesh ref={mesh} args={[undefined, undefined, N]} frustumCulled={false}>
           <boxGeometry args={[0.92, 0.14, 0.92]} />
