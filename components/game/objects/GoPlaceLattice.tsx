@@ -117,7 +117,6 @@ export function GoPlaceLattice() {
 
   useLayoutEffect(() => {
     place(layouts[0], layouts[0], () => 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-time initial placement
   }, [layouts]);
 
   useFrame((_, dt) => {
