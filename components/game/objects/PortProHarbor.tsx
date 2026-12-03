@@ -1,106 +1,182 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, Color, Object3D, type InstancedMesh } from "three";
-import { surfaceVertex } from "@/shaders/common";
+import { DoubleSide, Euler, Object3D, Vector3, type Group, type InstancedMesh } from "three";
+import { planetVertex } from "@/shaders/surface";
 import { harborFragment } from "@/shaders/planet";
+import { ringFragment, ringVertex } from "@/shaders/rings";
 import { WORLD } from "@/lib/world";
+import { sunUniforms } from "@/lib/lighting";
 import { createRng } from "@/lib/rng";
-import { palette } from "@/lib/palette";
 import { useShaderTime } from "@/hooks/useShaderTime";
+import { Atmosphere } from "@/components/game/objects/Atmosphere";
+import { NavLights, type NavLight } from "@/components/game/objects/NavLights";
 
-const PLANET_R = 7;
+const R = WORLD.portpro.size;
+const RING_IN = R * 1.5;
+const RING_OUT = R * 2.45;
+const TILT = new Euler(0.42, 0, 0.18);
+const CENTER = new Vector3(...WORLD.portpro.position);
+const RING_NORMAL = new Vector3(0, 1, 0).applyEuler(TILT);
+
+/** Convoy lanes inside the ring's inner edge, each on its own inclination. */
 const LANES = [
-  { radius: 11, tilt: [0.12, 0, 0.05] as const, speed: 0.12, ships: 12 },
-  { radius: 13.5, tilt: [-0.35, 0, 0.25] as const, speed: -0.08, ships: 10 },
-  { radius: 16, tilt: [0.5, 0, -0.3] as const, speed: 0.06, ships: 8 },
+  { radius: R * 1.22, incl: 0.25, node: 0.0, speed: 0.022, ships: 9 },
+  { radius: R * 1.3, incl: -0.4, node: 1.3, speed: -0.017, ships: 8 },
+  { radius: R * 1.38, incl: 0.65, node: 2.6, speed: 0.013, ships: 7 },
 ];
 const SHIPS = LANES.reduce((n, l) => n + l.ships, 0);
-const CONTAINER_COLORS = [palette.signal, palette.burnt, palette.bone, palette.holo, "#8b5a2b"];
 
 const dummy = new Object3D();
-const laneObj = new Object3D();
+const lane = new Object3D();
+const steel = { color: "#8b9098", metalness: 0.6, roughness: 0.45 } as const;
 
-/** PortPro Harbor — a cargo world with container ships holding their docking lanes. */
+/** An orbital dock: a truss frame with a berth and arms. */
+function Dock({ angle, incl }: { angle: number; incl: number }) {
+  const lights = useMemo<NavLight[]>(
+    () => [
+      { position: [3.4, 0, 0], kind: "red" },
+      { position: [-3.4, 0, 0], kind: "green", phase: 0.5 },
+    ],
+    [],
+  );
+  const r = R * 1.18;
+  return (
+    <group rotation={[incl, angle, 0]}>
+      <group position={[r, 0, 0]}>
+        <mesh>
+          <boxGeometry args={[6.5, 1.1, 1.1]} />
+          <meshStandardMaterial {...steel} />
+        </mesh>
+        <mesh position={[0, 0, 2.2]}>
+          <boxGeometry args={[4.2, 0.5, 3.4]} />
+          <meshStandardMaterial color="#5f646b" metalness={0.7} roughness={0.4} />
+        </mesh>
+        {[-2.6, 2.6].map((x) => (
+          <mesh key={x} position={[x, 0, -1.6]}>
+            <boxGeometry args={[0.4, 0.4, 3.2]} />
+            <meshStandardMaterial {...steel} />
+          </mesh>
+        ))}
+        <NavLights lights={lights} size={0.2} period={1.4} />
+      </group>
+    </group>
+  );
+}
+
+/**
+ * PortPro Harbor — a ringed cargo world. Orbital docks and slow convoys of
+ * container freighters trace their lanes inside the ring.
+ */
 export function PortProHarbor() {
+  const planet = useRef<Group>(null);
   const hulls = useRef<InstancedMesh>(null);
   const cargo = useRef<InstancedMesh>(null);
-  const uniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
-  useShaderTime(uniforms);
+  const engines = useRef<InstancedMesh>(null);
+
+  const surface = useMemo(
+    () => ({
+      ...sunUniforms(),
+      uTime: { value: 0 },
+      uRadius: { value: R },
+      uCenter: { value: CENTER },
+      uRingNormal: { value: RING_NORMAL },
+      uRingInner: { value: RING_IN },
+      uRingOuter: { value: RING_OUT },
+    }),
+    [],
+  );
+  const ring = useMemo(
+    () => ({
+      ...sunUniforms(),
+      uInner: { value: RING_IN },
+      uOuter: { value: RING_OUT },
+      uCenter: { value: CENTER },
+      uPlanetR: { value: R },
+      uRingNormal: { value: RING_NORMAL },
+    }),
+    [],
+  );
+  useShaderTime(surface);
 
   const ships = useMemo(() => {
     const rng = createRng(4242);
-    const list: { lane: number; offset: number; color: Color; wobble: number }[] = [];
-    LANES.forEach((lane, li) => {
-      for (let k = 0; k < lane.ships; k++) {
-        list.push({
-          lane: li,
-          offset: (k / lane.ships) * Math.PI * 2 + rng() * 0.2,
-          color: new Color(CONTAINER_COLORS[Math.floor(rng() * CONTAINER_COLORS.length)]).multiplyScalar(0.9),
-          wobble: rng() * 6,
-        });
-      }
-    });
-    return list;
+    return LANES.flatMap((l, li) =>
+      // convoys: ships bunched in small groups along each lane
+      Array.from({ length: l.ships }, (_, k) => ({ lane: li, offset: Math.floor(k / 3) * 2.1 + (k % 3) * 0.035 + rng() * 0.01 })),
+    );
   }, []);
 
-  useLayoutEffect(() => {
-    ships.forEach((s, i) => cargo.current?.setColorAt(i, s.color));
-    if (cargo.current?.instanceColor) cargo.current.instanceColor.needsUpdate = true;
-  }, [ships]);
-
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime;
-    if (!hulls.current || !cargo.current) return;
+    if (planet.current) planet.current.rotation.y += dt * 0.006;
+    const h = hulls.current;
+    const c = cargo.current;
+    const e = engines.current;
+    if (!h || !c || !e) return;
     ships.forEach((s, i) => {
-      const lane = LANES[s.lane];
-      const a = s.offset + t * lane.speed;
-      laneObj.rotation.set(lane.tilt[0], lane.tilt[1], lane.tilt[2]);
-      laneObj.updateMatrix();
-      dummy.position.set(Math.cos(a) * lane.radius, Math.sin(t * 0.8 + s.wobble) * 0.08, Math.sin(a) * lane.radius);
-      dummy.position.applyMatrix4(laneObj.matrix);
-      // face along the direction of travel
-      dummy.rotation.set(lane.tilt[0], -a + (lane.speed > 0 ? 0 : Math.PI), lane.tilt[2]);
+      const L = LANES[s.lane];
+      const a = s.offset + t * L.speed;
+      lane.rotation.set(L.incl, L.node, 0);
+      lane.updateMatrix();
+      dummy.position.set(Math.cos(a) * L.radius, 0, Math.sin(a) * L.radius).applyMatrix4(lane.matrix);
+      // nose along the direction of travel
+      dummy.quaternion.setFromRotationMatrix(lane.matrix);
+      // local +X → orbit tangent (-sin a, 0, cos a); flip for retrograde lanes
+      dummy.rotateY(-a - Math.PI / 2 + (L.speed > 0 ? 0 : Math.PI));
+      dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
-      hulls.current!.setMatrixAt(i, dummy.matrix);
-      dummy.position.y += 0.32;
+      h.setMatrixAt(i, dummy.matrix);
+      dummy.translateY(0.55);
       dummy.updateMatrix();
-      cargo.current!.setMatrixAt(i, dummy.matrix);
+      c.setMatrixAt(i, dummy.matrix);
+      dummy.translateY(-0.55);
+      dummy.translateX(-2.2);
+      dummy.updateMatrix();
+      e.setMatrixAt(i, dummy.matrix);
     });
-    hulls.current.instanceMatrix.needsUpdate = true;
-    cargo.current.instanceMatrix.needsUpdate = true;
+    h.instanceMatrix.needsUpdate = true;
+    c.instanceMatrix.needsUpdate = true;
+    e.instanceMatrix.needsUpdate = true;
   });
 
   return (
-    <group position={WORLD.portpro.position} scale={WORLD.portpro.size / PLANET_R}>
-      <mesh rotation={[0.3, 0, 0.1]}>
-        <sphereGeometry args={[PLANET_R, 64, 64]} />
-        <shaderMaterial vertexShader={surfaceVertex} fragmentShader={harborFragment} uniforms={uniforms} />
+    <group position={WORLD.portpro.position} rotation={TILT}>
+      <group ref={planet}>
+        <mesh>
+          <sphereGeometry args={[R, 128, 96]} />
+          <shaderMaterial vertexShader={planetVertex} fragmentShader={harborFragment} uniforms={surface} />
+        </mesh>
+      </group>
+      <Atmosphere radius={R} thickness={0.045} color="#5d8ad6" density={0.9} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[RING_IN, RING_OUT, 256, 1]} />
+        <shaderMaterial
+          vertexShader={ringVertex}
+          fragmentShader={ringFragment}
+          uniforms={ring}
+          transparent
+          premultipliedAlpha
+          depthWrite={false}
+          side={DoubleSide}
+        />
       </mesh>
-      {/* docking lanes */}
-      {LANES.map((lane, i) => (
-        <group key={i} rotation={[lane.tilt[0], lane.tilt[1], lane.tilt[2]]}>
-          <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[lane.radius, 0.035, 4, 160]} />
-            <meshBasicMaterial
-              color={i === 0 ? [2.2, 0.9, 0.25] : [0.35, 1.5, 1.7]}
-              toneMapped={false}
-              transparent
-              opacity={0.55}
-              blending={AdditiveBlending}
-              depthWrite={false}
-            />
-          </mesh>
-        </group>
+      {[0.4, 2.5, 4.6].map((a, i) => (
+        <Dock key={a} angle={a} incl={(i - 1) * 0.3} />
       ))}
+      {/* convoys: hull + container stack + engine glow (oriented along +X) */}
       <instancedMesh ref={hulls} args={[undefined, undefined, SHIPS]} frustumCulled={false}>
-        <boxGeometry args={[0.38, 0.22, 1.5]} />
-        <meshStandardMaterial color="#3a3f47" metalness={0.6} roughness={0.5} flatShading />
+        <boxGeometry args={[4.2, 0.6, 0.9]} />
+        <meshStandardMaterial {...steel} />
       </instancedMesh>
       <instancedMesh ref={cargo} args={[undefined, undefined, SHIPS]} frustumCulled={false}>
-        <boxGeometry args={[0.34, 0.42, 1.1]} />
-        <meshStandardMaterial roughness={0.7} emissive={palette.signal} emissiveIntensity={0.08} />
+        <boxGeometry args={[3, 0.6, 0.8]} />
+        <meshStandardMaterial color="#8a5a34" metalness={0.3} roughness={0.7} />
+      </instancedMesh>
+      <instancedMesh ref={engines} args={[undefined, undefined, SHIPS]} frustumCulled={false}>
+        <sphereGeometry args={[0.28, 6, 4]} />
+        <meshBasicMaterial color={[1.4, 2.0, 3.2]} toneMapped={false} />
       </instancedMesh>
     </group>
   );
