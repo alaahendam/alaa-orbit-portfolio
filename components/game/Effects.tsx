@@ -7,6 +7,7 @@ import { BlendFunction, ToneMappingMode, type ChromaticAberrationEffect } from "
 import { MathUtils, Vector2, Vector3 } from "three";
 import { LensingEffect } from "@/shaders/lensing";
 import { ExposureEffect, GradeEffect } from "@/shaders/grade";
+import { LensFlareEffect } from "@/shaders/flare";
 import { GATE_HORIZON, WORLD } from "@/lib/world";
 import { runtime } from "@/lib/runtime";
 import { STAR_RADIUS } from "@/lib/world";
@@ -20,11 +21,19 @@ const edge = new Vector3();
 const camRight = new Vector3();
 const camFwd = new Vector3();
 const caOffset = new Vector2(0, 0);
+const seg = new Vector3();
+const toB = new Vector3();
+const closest = new Vector3();
+/** Bodies that can eclipse the star (the gate's horizon counts too). */
+const occluders = Object.values(WORLD)
+  .filter((b) => b.id !== "education" && (b.radius > 0 || b.id === "gate"))
+  .map((b) => ({ pos: new Vector3(...b.position), r: b.id === "gate" ? GATE_HORIZON * 2.6 : b.radius }));
 
 /**
  * Cinematic, restrained post chain. Order matters:
  * lensing (bends the HDR frame) → bloom (true emissives only: high threshold)
- * → exposure (eye adaptation) → ACES filmic → grade → grain / vignette / CA.
+ * → anamorphic star flare (HDR, occlusion-aware) → exposure (eye adaptation)
+ * → ACES filmic → grade → CA (boost/warp only) / grain / vignette.
  */
 export function Effects() {
   const quality = useGame((s) => s.quality);
@@ -32,12 +41,35 @@ export function Effects() {
   const lensing = useMemo(() => new LensingEffect(), []);
   const exposure = useMemo(() => new ExposureEffect(), []);
   const grade = useMemo(() => new GradeEffect(), []);
-  useDispose(lensing, exposure, grade);
+  const flare = useMemo(() => new LensFlareEffect(), []);
+  useDispose(lensing, exposure, grade, flare);
   const ca = useRef<ChromaticAberrationEffect>(null);
   const adapted = useRef(1);
+  const flareVis = useRef(0);
 
   useFrame(({ camera, size, clock }, dt) => {
     const open = isGateOpen(useGame.getState().decoded.length);
+
+    // ── star lens flare: on-screen + occlusion by any body ──
+    tmp.copy(starPos).project(camera);
+    const starOnScreen = tmp.z < 1 && Math.abs(tmp.x) < 1.15 && Math.abs(tmp.y) < 1.15;
+    let vis = starOnScreen ? 1 - MathUtils.smoothstep(Math.max(Math.abs(tmp.x), Math.abs(tmp.y)), 0.85, 1.15) : 0;
+    if (vis > 0) {
+      flare.uniform<Vector2>("uPos").value.set(tmp.x * 0.5 + 0.5, tmp.y * 0.5 + 0.5);
+      seg.copy(starPos).sub(camera.position);
+      const len = seg.length();
+      seg.divideScalar(len);
+      for (const b of occluders) {
+        const k = MathUtils.clamp(toB.copy(b.pos).sub(camera.position).dot(seg), 0, len - STAR_RADIUS);
+        const miss = closest.copy(camera.position).addScaledVector(seg, k).distanceTo(b.pos);
+        vis *= MathUtils.smoothstep(miss, b.r * 0.92, b.r * 1.08);
+        if (vis <= 0) break;
+      }
+    }
+    flareVis.current += (vis - flareVis.current) * (1 - Math.exp(-10 * Math.min(dt, 0.1)));
+    flare.uniform<number>("uVisible").value = flareVis.current * (useGame.getState().quality === "low" ? 0.6 : 1);
+    flare.uniform<number>("uAspect").value = size.width / size.height;
+    flare.uniform<number>("uGhosts").value = useGame.getState().quality === "low" ? 0 : 1;
 
     // ── gravitational lensing around the gate ──
     tmp.copy(gatePos).project(camera);
@@ -91,6 +123,7 @@ export function Effects() {
       <EffectComposer multisampling={0}>
         <primitive object={lensing} />
         <Bloom mipmapBlur levels={5} intensity={0.45} luminanceThreshold={1.1} luminanceSmoothing={0.15} />
+        <primitive object={flare} />
         <primitive object={exposure} />
         {tonemap}
         <primitive object={grade} />
@@ -102,12 +135,13 @@ export function Effects() {
   return (
     <EffectComposer multisampling={0}>
       <primitive object={lensing} />
-      <Bloom mipmapBlur intensity={0.55} luminanceThreshold={1.05} luminanceSmoothing={0.2} radius={0.7} />
+      <Bloom mipmapBlur intensity={0.5} luminanceThreshold={1.05} luminanceSmoothing={0.2} radius={0.7} />
+      <primitive object={flare} />
       <primitive object={exposure} />
       {tonemap}
       <primitive object={grade} />
       <ChromaticAberration ref={ca} offset={caOffset} radialModulation modulationOffset={0.3} />
-      <Noise premultiply blendFunction={BlendFunction.SCREEN} opacity={quality === "high" ? 0.22 : 0.16} />
+      <Noise premultiply blendFunction={BlendFunction.SCREEN} opacity={quality === "high" ? 0.18 : 0.12} />
       <Vignette offset={0.3} darkness={0.6} />
     </EffectComposer>
   );

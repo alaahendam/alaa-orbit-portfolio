@@ -11,6 +11,7 @@ import { runtime } from "@/lib/runtime";
 import { WORLD } from "@/lib/world";
 import { palette } from "@/lib/palette";
 import { useBeamUniforms, useShaderTime } from "@/hooks/useShaderTime";
+import { useGame } from "@/store/game";
 
 const UP = new Vector3(0, 1, 0);
 const target = new Vector3();
@@ -32,7 +33,7 @@ export function ScanFx() {
     const id = runtime.scan.target;
     const p = runtime.scan.progress;
     if (!ring.current || !beam.current) return;
-    ring.current.visible = id !== null;
+    ring.current.visible = id !== null && useGame.getState().travelTarget === null;
     beam.current.visible = id !== null && p > 0.01;
     if (!id) return;
     const body = WORLD[id];

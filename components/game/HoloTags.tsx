@@ -21,7 +21,7 @@ function useHoloUniforms(corrupt: number) {
   return useMemo(
     () => ({
       uTime: { value: 0 },
-      uOpacity: { value: 0.9 },
+      uOpacity: { value: 0.5 },
       uCorrupt: { value: corrupt },
       uColor: { value: new Color(palette.holo) },
       uCorruptColor: { value: new Color(palette.burnt) },
@@ -46,7 +46,11 @@ function HoloTag({ id, title, index }: { id: TargetId; title: string; index: num
   useFrame(() => {
     if (!group.current) return;
     const d = runtime.ship.position.distanceTo(pos);
-    group.current.visible = d < showDistance;
+    const g = useGame.getState();
+    // restraint: only the object you're actually scanning (and the gate as
+    // you close in) projects a hologram — the world stays clean otherwise
+    const relevant = id === "gate" ? d < 900 : g.scanTarget === id;
+    group.current.visible = relevant && d < showDistance && g.travelTarget === null;
     // keep the tag legible: scale with distance
     group.current.scale.setScalar(Math.max(0.8, d / 90));
   });
